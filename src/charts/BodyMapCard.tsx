@@ -36,6 +36,8 @@ const SPOTS: Record<BodyPart, { x: number; y: number }> = {
 const MAX_WIDTH = 220;
 const MARK_WIDTH = 60;
 const MARK_HEIGHT = 36;
+/** The marks have their places on the figure, so they grow little with large type; the list above grows in full. */
+const MARK_TYPE = 1.2;
 /** A change smaller than half a millimetre is no change. */
 const NO_CHANGE = 0.05;
 
@@ -118,11 +120,11 @@ function Mark({ spot, left, top }: MarkProps) {
         { left, top, borderColor: foreground.accent, backgroundColor: tone === 'backdrop' ? theme.card.background : theme[tone].background },
       ]}
     >
-      <AppText strong variant="caption">
+      <AppText maxFontSizeMultiplier={MARK_TYPE} strong variant="caption">
         {short(spot.cm)}
       </AppText>
       {change !== null ? (
-        <AppText color="muted" style={styles.change} variant="caption">
+        <AppText color="muted" maxFontSizeMultiplier={MARK_TYPE} style={styles.change} variant="caption">
           {`${change > 0 ? '▲' : '▼'}${short(Math.abs(change))}`}
         </AppText>
       ) : null}

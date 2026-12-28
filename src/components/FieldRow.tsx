@@ -1,5 +1,5 @@
 import { Children, type ReactNode } from 'react';
-import { StyleSheet, View, type ViewProps } from 'react-native';
+import { StyleSheet, useWindowDimensions, View, type ViewProps } from 'react-native';
 
 import { spacing } from '@/theme';
 
@@ -9,11 +9,23 @@ export type FieldRowProps = Omit<ViewProps, 'style'> & {
   children: ReactNode;
 };
 
+/** From this type size on, words over the fields do not fit into columns: "Повторенн-я". */
+const LARGE_TYPE = 1.4;
+
 /**
  * Fields side by side, all of one width. They stand on one line even when a label over one of
- * them takes two.
+ * them takes two. With the phone set to large type they go one under another.
  */
 export function FieldRow({ columns, children, ...rest }: FieldRowProps) {
+  const { fontScale } = useWindowDimensions();
+  if (fontScale >= LARGE_TYPE) {
+    return (
+      <View {...rest} style={styles.column}>
+        {children}
+      </View>
+    );
+  }
+
   const fields = Children.toArray(children);
   const empty = Math.max(0, (columns ?? fields.length) - fields.length);
 
@@ -39,5 +51,8 @@ const styles = StyleSheet.create({
   },
   cell: {
     flex: 1,
+  },
+  column: {
+    gap: spacing.md,
   },
 });

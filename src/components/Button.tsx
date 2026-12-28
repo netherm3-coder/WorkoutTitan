@@ -34,7 +34,7 @@ export function Button({ label, variant = 'primary', disabled, ...rest }: Button
         disabled && styles.disabled,
       ]}
     >
-      <Text numberOfLines={1} style={[styles.label, { color: colors.text, fontFamily: theme.fonts.medium }]}>
+      <Text style={[styles.label, { color: colors.text, fontFamily: theme.fonts.medium }]}>
         {label}
       </Text>
     </Pressable>
@@ -49,9 +49,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.sm,
   },
   label: {
     ...typeScale.heading,
+    // With large type a label takes two lines.
+    textAlign: 'center',
   },
   pressed: {
     opacity: 0.85,

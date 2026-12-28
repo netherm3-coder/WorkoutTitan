@@ -65,6 +65,40 @@ describe('the filter of the journal', () => {
     expect(screen.queryByRole('image', { name: /^Chart of/ })).not.toBeOnTheScreen();
   });
 
+  it('says how each entry of the chosen discipline differs from the one before it, as Record does', async () => {
+    const { user } = await startApp('/workouts', (db) =>
+      addEntries(
+        db,
+        [
+          entry(PULLUPS, daysAgo(9), { reps: 10 }),
+          entry(PULLUPS, daysAgo(8), { reps: 8, loadKg: 16 }),
+          entry(PULLUPS, daysAgo(7), { reps: 11 }),
+          entry(PULLUPS, daysAgo(6), { reps: 8, loadKg: 18.5 }),
+          entry(PULLUPS, daysAgo(5), { reps: 6, loadKg: 18.5 }),
+          entry(PULLUPS, daysAgo(4), { reps: 11 }),
+          entry(RUN, daysAgo(3), { distanceM: 5000, durationMs: 1_500_000 }),
+          entry(RUN, daysAgo(2), { distanceM: 5000, durationMs: 1_470_000 }),
+        ],
+        1,
+      ),
+    );
+    const said = () => rows().map((row) => row.props.accessibilityLabel);
+    expect(screen.queryByText(/since the one before$/)).not.toBeOnTheScreen();
+
+    await user.press(screen.getByRole('radio', { name: 'Pull-ups' }));
+    expect(said()).toEqual([
+      'Pull-ups, 11, No change',
+      'Pull-ups, 6 (+18.5 kg), −2 reps since the one before',
+      'Pull-ups, 8 (+18.5 kg), +2.5 kg since the one before, Personal best',
+      'Pull-ups, 11, +1 rep since the one before',
+      'Pull-ups, 8 (+16 kg), Personal best',
+      'Pull-ups, 10, Personal best',
+    ]);
+
+    await user.press(screen.getByRole('radio', { name: 'Run 5 km' }));
+    expect(said()).toEqual(['Run 5 km, 24:30, −0:30 since the one before, Personal best', 'Run 5 km, 25:00, Personal best']);
+  });
+
   it('lists the entries of a text result, which has no chart', async () => {
     const { user } = await startApp('/workouts', seed);
 

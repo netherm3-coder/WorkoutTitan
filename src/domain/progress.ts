@@ -24,6 +24,11 @@ export type ProgressSeries = {
   higherIsBetter: boolean;
   /** The best value of each day, oldest first. */
   points: ProgressPoint[];
+  /**
+   * For results that are a number with the time it took, "50 (0:41.2)": the shortest time of each
+   * day in milliseconds, oldest first. Empty for the rest.
+   */
+  times: ProgressPoint[];
 };
 
 /** A discipline with entries in the journal, as the journal's filter offers it. */
@@ -78,21 +83,36 @@ export function progressSeries(history: History): ProgressSeries[] {
     const metric: ProgressMetric = exercise.kind === 'bodyweight' && withLoad > entries.length / 2 ? 'addedLoad' : 'headline';
     const higherIsBetter = metric === 'addedLoad' || headlineHigherIsBetter(exercise);
 
-    const best = new Map<Day, number>();
-    for (const entry of entries) {
-      const value = metric === 'addedLoad' ? (entry.loadKg ?? 0) : headlineOf(entry, exercise);
-      if (value === null || !Number.isFinite(value)) continue;
-
-      const kept = best.get(entry.date);
-      if (kept === undefined || (higherIsBetter ? value > kept : value < kept)) best.set(entry.date, value);
-    }
+    const points = bestOfDays(
+      entries,
+      (entry) => (metric === 'addedLoad' ? (entry.loadKg ?? 0) : headlineOf(entry, exercise)),
+      higherIsBetter,
+    );
+    const hasTimeBeside = exercise.kind === 'bodyweight' || exercise.kind === 'count';
+    const times = hasTimeBeside ? bestOfDays(entries, (entry) => entry.durationMs || null, false) : [];
 
     const latest = entries[entries.length - 1];
-    if (!latest || best.size === 0) continue;
+    if (!latest || points.length === 0) continue;
 
-    const points = [...best].map(([date, value]) => ({ date, value }));
-    series.push({ discipline, exercise, latest, metric, higherIsBetter, points, last });
+    series.push({ discipline, exercise, latest, metric, higherIsBetter, points, times, last });
   }
 
   return series.sort((a, b) => b.last - a.last).map(({ last: _last, ...rest }) => rest);
+}
+
+/** The best value of each day, in the order the days come in. */
+function bestOfDays(
+  entries: readonly WorkoutEntry[],
+  valueOf: (entry: WorkoutEntry) => number | null,
+  higherIsBetter: boolean,
+): ProgressPoint[] {
+  const best = new Map<Day, number>();
+  for (const entry of entries) {
+    const value = valueOf(entry);
+    if (value === null || !Number.isFinite(value)) continue;
+
+    const kept = best.get(entry.date);
+    if (kept === undefined || (higherIsBetter ? value > kept : value < kept)) best.set(entry.date, value);
+  }
+  return [...best].map(([date, value]) => ({ date, value }));
 }

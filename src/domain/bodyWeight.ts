@@ -51,6 +51,18 @@ export function bmiOf(kg: number, heightCm: number | null): Bmi | null {
   return { value, category };
 }
 
+/** The lightest and the heaviest weigh-in; of equal ones the latest. `null` when there is none. */
+export function weightExtremes(records: readonly WeightRecord[]): { lowest: WeightRecord; highest: WeightRecord } | null {
+  let lowest: WeightRecord | null = null;
+  let highest: WeightRecord | null = null;
+  for (const record of records) {
+    if (!(record.kg > 0)) continue;
+    if (!lowest || record.kg < lowest.kg || (record.kg === lowest.kg && record.date > lowest.date)) lowest = record;
+    if (!highest || record.kg > highest.kg || (record.kg === highest.kg && record.date > highest.date)) highest = record;
+  }
+  return lowest && highest && { lowest, highest };
+}
+
 /** The most recent weigh-in, or `null` when there is none. */
 export function latestBodyWeight(records: readonly WeightRecord[]): number | null {
   let latest: WeightRecord | null = null;

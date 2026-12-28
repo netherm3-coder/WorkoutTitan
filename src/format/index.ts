@@ -1,6 +1,7 @@
 /** Turning numbers, days and results into the text a person reads, and typed text back into numbers. */
 
 export { formatLength, formatWeight, lengthField, weightField } from './amounts';
+export { formatChange, formatWeightChange } from './changes';
 export { formatDay, formatElapsed } from './dates';
 export { formatNumber, parseDecimal, roundTo } from './numbers';
 export { courseName, disciplineName, exerciseKind, exerciseName, formatGoal, formatResult } from './results';

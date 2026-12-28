@@ -1,9 +1,11 @@
-import { BENCH_PRESS, customExercise, NO_MEASURES, PULLUPS, RUN, SHUTTLE, SPRINT, type Measures } from '@/domain';
+import { BENCH_PRESS, customExercise, NO_MEASURES, PULLUPS, RUN, SHUTTLE, SPRINT, type Measures, type ResultChange } from '@/domain';
 import { i18n, initI18n } from '@/i18n';
 
 import {
+  courseName,
   disciplineName,
   exerciseName,
+  formatChange,
   formatDay,
   formatDuration,
   formatElapsed,
@@ -281,5 +283,53 @@ describe('formatElapsed', () => {
     expect(formatElapsed(span(2, 0, 0), en)).toBe('2 years');
     expect(formatElapsed(span(0, 0, 12), en)).toBe('12 days');
     expect(formatElapsed(span(0, 0, 0, 0), uk)).toBe('0 днів');
+  });
+});
+
+describe('courseName', () => {
+  it('goes down to the metre, so that a marathon is not a run of 42.2 km', () => {
+    expect(courseName(RUN, m({ distanceM: 42_195 }), uk, 'uk')).toBe('42,195 км');
+    expect(courseName(RUN, m({ distanceM: 21_097.5 }), en, 'en')).toBe('21.098 km');
+    expect(courseName(RUN, m({ distanceM: 5000 }), en, 'en')).toBe('5 km');
+    expect(courseName(SPRINT, m({ distanceM: 100 }), en, 'en')).toBe('100 m');
+    expect(courseName(SHUTTLE, m({ segments: 4, distanceM: 9 }), uk, 'uk')).toBe('4×9 м');
+  });
+
+  it('is nothing where there is no distance', () => {
+    expect(courseName(RUN, m({ durationMs: 1 }), en, 'en')).toBeNull();
+    expect(courseName(PULLUPS, m({ reps: 1 }), en, 'en')).toBeNull();
+  });
+});
+
+describe('formatChange', () => {
+  const change = (by: ResultChange['by'], amount: number): ResultChange => ({ by, amount, better: true });
+
+  it('counts reps with the right word for the number', () => {
+    const ukrainian = (amount: number) => formatChange(change('reps', amount), PULLUPS, uk, 'uk', METRIC);
+
+    expect([1, 2, 5, 11, 21, -3, 0.5].map(ukrainian)).toEqual([
+      '+1 повтор',
+      '+2 повтори',
+      '+5 повторів',
+      '+11 повторів',
+      '+21 повтор',
+      '−3 повтори',
+      '+0,5 повтору',
+    ]);
+    expect(formatChange(change('reps', 1), PULLUPS, en, 'en', METRIC)).toBe('+1 rep');
+    expect(formatChange(change('reps', -2), PULLUPS, en, 'en', METRIC)).toBe('−2 reps');
+  });
+
+  it('writes a weight in the chosen unit, a time as a stopwatch and a number in its own unit', () => {
+    expect(formatChange(change('load', 2.5), BENCH_PRESS, uk, 'uk', METRIC)).toBe('+2,5 кг');
+    expect(formatChange(change('load', -2.5), BENCH_PRESS, en, 'en', US_UNITS)).toBe('−5.5 lb');
+    expect(formatChange(change('time', -30_000), RUN, uk, 'uk', METRIC)).toBe('−0:30');
+    expect(formatChange(change('time', 1200), SPRINT, en, 'en', METRIC)).toBe('+0:01.2');
+    expect(formatChange(change('value', 5), SQUATS, uk, 'uk', METRIC)).toBe('+5 кг');
+    expect(formatChange(change('value', 5), BURPEES, uk, 'uk', METRIC)).toBe('+5');
+  });
+
+  it('says so when nothing changed', () => {
+    expect(formatChange({ by: 'reps', amount: 0, better: null }, PULLUPS, uk, 'uk', METRIC)).toBe('Без змін');
   });
 });

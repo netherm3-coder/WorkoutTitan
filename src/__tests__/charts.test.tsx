@@ -2,10 +2,10 @@ import { fireEvent, userEvent, within } from '@testing-library/react-native';
 import { getLocales } from 'expo-localization';
 import { renderRouter, screen } from 'expo-router/testing-library';
 
-import { addEntries, saveBodyMeasurements, saveBodyWeight, type Connection } from '@/db';
+import { addEntries, saveBodyMeasurements, saveBodyWeight, saveExercise, type Connection } from '@/db';
 import { openTestDatabase } from '@/db/__tests__/testDatabase';
 import { openRecordDatabase } from '@/db/open';
-import { addDays, dayOf, PULLUPS, RUN } from '@/domain';
+import { addDays, customExercise, dayOf, PULLUPS, RUN } from '@/domain';
 import { entry } from '@/domain/__tests__/support';
 
 jest.mock('expo-localization', () => ({ getLocales: jest.fn() }));
@@ -83,6 +83,37 @@ describe('the progress chart of the journal', () => {
     expect(within(chart).getByText('0')).toBeOnTheScreen();
   });
 
+  it('charts either the number or its time for results that have both, as Record does', async () => {
+    const swim = customExercise({ id: 'own:swim', name: 'Swim', kind: 'count', unit: 'm' });
+    const { user } = await startApp('/workouts', async (db) => {
+      await saveExercise(db, swim, 1);
+      await addEntries(
+        db,
+        [
+          entry(swim, daysAgo(9), { value: 50, durationMs: 44_000 }),
+          entry(swim, daysAgo(6), { value: 50, durationMs: 41_200 }),
+          entry(swim, daysAgo(3), { value: 75 }),
+          entry(PULLUPS, daysAgo(2), { reps: 10 }),
+          entry(PULLUPS, daysAgo(1), { reps: 12, durationMs: 30_000 }),
+        ],
+        1,
+      );
+    });
+
+    await user.press(screen.getByRole('radio', { name: 'Swim' }));
+    expect(screen.getByRole('radio', { name: 'Result' })).toBeChecked();
+    expect(screen.getByRole('image', { name: /^Chart of Swim, days with a result: 3\. From 50 m \(.+\) to 75 m \(.+\)\.$/ })).toBeOnTheScreen();
+
+    await user.press(screen.getByRole('radio', { name: 'Time' }));
+    expect(screen.getByRole('radio', { name: 'Time' })).toBeChecked();
+    expect(screen.getByText('Best time of each day; higher is faster')).toBeOnTheScreen();
+    expect(screen.getByRole('image', { name: /^Chart of Swim, days with a result: 2\. From 0:44 \(.+\) to 0:41\.2 \(.+\)\.$/ })).toBeOnTheScreen();
+
+    // One day with a time is not a line, so there is nothing to choose.
+    await user.press(screen.getByRole('radio', { name: 'Pull-ups' }));
+    expect(screen.queryByRole('radio', { name: 'Time' })).not.toBeOnTheScreen();
+  });
+
   it('waits for a second day', async () => {
     const { user } = await startApp('/workouts', (db) =>
       addEntries(db, [entry(PULLUPS, daysAgo(1), { reps: 10 }), entry(PULLUPS, daysAgo(1), { reps: 11 })], 1),
@@ -115,6 +146,17 @@ describe('the weight chart', () => {
     expect(within(chart).getByText('82')).toBeOnTheScreen();
     expect(within(chart).getByText('81')).toBeOnTheScreen();
     expect(within(chart).getByText('80')).toBeOnTheScreen();
+  });
+
+  it('names the lowest and the highest weight with their days', async () => {
+    await startApp('/body', async (db) => {
+      await saveBodyWeight(db, { date: daysAgo(30), kg: 82 }, 1);
+      await saveBodyWeight(db, { date: daysAgo(10), kg: 79.4 }, 1);
+      await saveBodyWeight(db, { date: daysAgo(1), kg: 80.5 }, 1);
+    });
+
+    expect(screen.getByLabelText(/^Lowest: 79\.4 kg, \d+ \w+( \d{4})?$/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Highest: 82 kg, \d+ \w+( \d{4})?$/)).toBeOnTheScreen();
   });
 
   it('needs two weigh-ins', async () => {

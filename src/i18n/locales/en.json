@@ -449,7 +449,9 @@
       "forearm": "Forearm",
       "thigh": "Thigh",
       "calf": "Calf"
-    }
+    },
+    "lowest": "Lowest",
+    "highest": "Highest"
   },
   "achievements": {
     "title": "Achievements",
@@ -868,7 +870,12 @@
     },
     "needTwoDays": "The chart appears once there are results from at least two days.",
     "noChart": "Text results have no chart.",
-    "summary": "Chart of {{discipline}}, days with a result: {{count}}. From {{first}} ({{from}}) to {{last}} ({{to}})."
+    "summary": "Chart of {{discipline}}, days with a result: {{count}}. From {{first}} ({{from}}) to {{last}} ({{to}}).",
+    "metric": {
+      "title": "What the chart shows",
+      "result": "Result",
+      "time": "Time"
+    }
   },
   "photos": {
     "title": "Progress photos",
@@ -920,5 +927,11 @@
       "6": "Sat",
       "7": "Sun"
     }
+  },
+  "changes": {
+    "same": "No change",
+    "sincePrevious": "{{change}} since the one before",
+    "reps_one": "{{value}} rep",
+    "reps_other": "{{value}} reps"
   }
 }

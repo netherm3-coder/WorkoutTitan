@@ -1,10 +1,20 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { achievementWeightKg, persistentPoints, type AchievementId, type Day, type Elapsed, type Exercise, type Measures } from '@/domain';
+import {
+  achievementWeightKg,
+  persistentPoints,
+  type AchievementId,
+  type Day,
+  type Elapsed,
+  type Exercise,
+  type Measures,
+  type ResultChange,
+} from '@/domain';
 import { useLanguage } from '@/i18n';
 
 import { formatLength, formatWeight, lengthField, weightField } from './amounts';
+import { formatChange, formatWeightChange } from './changes';
 import { formatDay, formatElapsed } from './dates';
 import { formatNumber } from './numbers';
 import { courseName, disciplineName, exerciseKind, exerciseName, formatGoal, formatResult } from './results';
@@ -30,8 +40,12 @@ export function useFormat() {
       result: (measures: Measures, exercise: Exercise) => formatResult(measures, exercise, t, language, units),
       goal: (goal: number, exercise: Exercise) => formatGoal(goal, exercise, t, language, units),
       elapsed: (elapsed: Elapsed) => formatElapsed(elapsed, t),
+      /** How a result differs from the one before it: "+2 повтори", "−0:30". */
+      change: (change: ResultChange, exercise: Exercise) => formatChange(change, exercise, t, language, units),
       /** "82,5 кг" or "181,9 фунта", from kilograms. */
       weight: (kg: number) => formatWeight(kg, units.weight, t, language),
+      /** A change of weight with its sign: "+2,5 кг", "−0,6 кг". */
+      weightChange: (kg: number) => formatWeightChange(kg, units.weight, t, language),
       /** "81 см" or "31,9 дюйма", from centimetres. */
       length: (cm: number) => formatLength(cm, units.length, t, language),
       /** A weight in kilograms as it goes into a field, in the chosen unit. */

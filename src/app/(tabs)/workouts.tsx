@@ -8,6 +8,7 @@ import { useToday } from '@/calendar';
 import { ProgressCard } from '@/charts';
 import { AppText, Button, Card, EmptyState, Screen } from '@/components';
 import {
+  changesSincePrevious,
   disciplineKey,
   entryOneRepMaxKg,
   journalDisciplines,
@@ -51,6 +52,12 @@ export default function WorkoutsScreen() {
     });
   }, [history, filter]);
 
+  // With one discipline chosen, each entry says how it differs from the one before it.
+  const changes = useMemo(() => {
+    const latest = filter === null ? undefined : disciplines.find((item) => item.discipline === filter);
+    return latest ? changesSincePrevious(listed, latest.exercise) : null;
+  }, [disciplines, filter, listed]);
+
   const choose = (discipline: string | null) => {
     setChosen(discipline);
     setLimit(PAGE);
@@ -61,6 +68,13 @@ export default function WorkoutsScreen() {
     const kg = oneRepMaxWorthShowing(entryOneRepMaxKg(entry, exercise, history.weights), entry, exercise);
     if (kg === null) return null;
     return t(exercise.kind === 'weight' ? 'strength.oneRepMax' : 'strength.oneRepMaxAdded', { weight: format.weight(kg) });
+  };
+
+  const change = (entry: WorkoutEntry, exercise: Exercise): RowChange | null => {
+    const found = changes?.get(entry.id);
+    if (!found) return null;
+    const text = format.change(found, exercise);
+    return { text: found.better === null ? text : t('changes.sincePrevious', { change: text }), better: found.better };
   };
 
   // Newest first, grouped by day. The history itself is oldest first.
@@ -112,6 +126,7 @@ export default function WorkoutsScreen() {
           {group.rows.map(({ entry, exercise }) => (
             <EntryRow
               best={bests.has(entry.id)}
+              change={change(entry, exercise)}
               key={entry.id}
               name={format.discipline(exercise, entry)}
               note={entry.note}
@@ -132,9 +147,13 @@ export default function WorkoutsScreen() {
   );
 }
 
+/** How an entry differs from the one before it, in words, and whether that is for the better. */
+type RowChange = { text: string; better: boolean | null };
+
 type EntryRowProps = {
   name: string;
   result: string;
+  change: RowChange | null;
   /** The estimated one-rep max of the set, when it has one. */
   strength: string | null;
   note: string;
@@ -144,10 +163,10 @@ type EntryRowProps = {
   onPress: () => void;
 };
 
-function EntryRow({ name, result, strength, note, videoUrl, resultUrl, best, onPress }: EntryRowProps) {
+function EntryRow({ name, result, change, strength, note, videoUrl, resultUrl, best, onPress }: EntryRowProps) {
   const { t } = useTranslation();
   const foreground = useForeground();
-  const spoken = [name, result, strength, best ? t('journal.personalBest') : null].filter(Boolean).join(', ');
+  const spoken = [name, result, change?.text, strength, best ? t('journal.personalBest') : null].filter(Boolean).join(', ');
 
   return (
     <View>
@@ -162,6 +181,11 @@ function EntryRow({ name, result, strength, note, videoUrl, resultUrl, best, onP
             {name}
           </AppText>
           <AppText strong>{result}</AppText>
+          {change ? (
+            <AppText color={change.better === null ? 'muted' : change.better ? 'success' : 'danger'} variant="label">
+              {change.text}
+            </AppText>
+          ) : null}
           {strength ? (
             <AppText color="accent" variant="label">
               {strength}

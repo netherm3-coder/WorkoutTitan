@@ -1,4 +1,4 @@
-import { bmiOf, bodyWeightAt, FALLBACK_BODY_WEIGHT_KG, latestBodyWeight } from '../bodyWeight';
+import { bmiOf, bodyWeightAt, FALLBACK_BODY_WEIGHT_KG, latestBodyWeight, weightExtremes } from '../bodyWeight';
 
 const weights = [
   { date: '2026-03-01', kg: 80 },
@@ -66,5 +66,25 @@ describe('bmiOf', () => {
     expect(bmiOf(80, null)).toBeNull();
     expect(bmiOf(80, 0)).toBeNull();
     expect(bmiOf(0, 180)).toBeNull();
+  });
+});
+
+describe('weightExtremes', () => {
+  it('are the lightest and the heaviest weigh-in with their days', () => {
+    expect(weightExtremes(weights)).toEqual({ lowest: { date: '2026-01-10', kg: 78 }, highest: { date: '2026-06-20', kg: 82.5 } });
+  });
+
+  it('are the latest of equal ones, in whatever order they come', () => {
+    const equal = [
+      { date: '2026-01-01', kg: 80 },
+      { date: '2026-03-01', kg: 80 },
+      { date: '2026-02-01', kg: 80 },
+    ];
+
+    expect(weightExtremes(equal)).toEqual({ lowest: { date: '2026-03-01', kg: 80 }, highest: { date: '2026-03-01', kg: 80 } });
+  });
+
+  it('are none before the first weigh-in', () => {
+    expect(weightExtremes([])).toBeNull();
   });
 });

@@ -107,6 +107,32 @@ describe('progressSeries', () => {
     expect(series.map((item) => item.discipline)).toEqual(['pullups']);
   });
 
+  it('gives the shortest time of each day beside the results that are a number with a time', () => {
+    const [reps, count, run] = [PULLUPS, ROPE, RUN].map(
+      (exercise) =>
+        progressSeries(
+          history(
+            [
+              entry(exercise, '2026-01-01', { reps: 50, value: 50, distanceM: 1000, durationMs: seconds(44) }),
+              entry(exercise, '2026-01-01', { reps: 50, value: 50, distanceM: 1000, durationMs: seconds(41.2) }),
+              entry(exercise, '2026-01-02', { reps: 50, value: 50 }),
+              entry(exercise, '2026-01-03', { reps: 45, value: 45, distanceM: 1000, durationMs: seconds(40) }),
+            ],
+            { custom: [ROPE] },
+          ),
+        )[0],
+    );
+    const times = [
+      { date: '2026-01-01', value: seconds(41.2) },
+      { date: '2026-01-03', value: seconds(40) },
+    ];
+
+    expect(reps?.times).toEqual(times);
+    expect(count?.times).toEqual(times);
+    // The time of a run is its result already.
+    expect(run?.times).toEqual([]);
+  });
+
   it('has nothing to show without results', () => {
     expect(progressSeries(history([]))).toEqual([]);
   });

@@ -7,6 +7,7 @@
 export * from './achievements';
 export * from './body';
 export * from './bodyWeight';
+export * from './changes';
 export * from './cosmetics';
 export * from './counters';
 export * from './courses';

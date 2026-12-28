@@ -7,7 +7,7 @@ import { useChosenDay } from '@/calendar';
 import { BodyMapCard, WeightTrendCard } from '@/charts';
 import { AppText, Button, Card, DayStepper, Icon, Screen, TextField } from '@/components';
 import { bmiOf } from '@/domain';
-import { decimalsOf, lengthFrom, parseDecimal, roundTo, useFormat, weightFrom, weightIn } from '@/format';
+import { lengthFrom, parseDecimal, useFormat, weightFrom } from '@/format';
 import { PhotosCard } from '@/photos';
 import { useBodyParts, useRecords } from '@/records';
 import { minTouchTarget, spacing } from '@/theme';
@@ -65,13 +65,6 @@ export default function BodyScreen() {
     attempt(saveBodyWeight({ date: day, kg: weightFrom(typed, format.units.weight) }).then(() => setWeight('')));
   };
 
-  /** A change of weight with its sign, unless it rounds to nothing in the chosen unit. */
-  const signed = (kg: number) => {
-    const unit = format.units.weight;
-    const visible = roundTo(weightIn(Math.abs(kg), unit), decimalsOf(unit)) > 0;
-    return `${visible ? (kg > 0 ? '+' : '−') : ''}${format.weight(Math.abs(kg))}`;
-  };
-
   return (
     <Screen subtitle={t('body.subtitle')} title={t('body.title')}>
       <Card tone="cardAlt">
@@ -88,7 +81,7 @@ export default function BodyScreen() {
         )}
         {change !== null ? (
           <AppText color="muted" variant="label">
-            {t('body.sincePrevious', { change: signed(change) })}
+            {t('body.sincePrevious', { change: format.weightChange(change) })}
           </AppText>
         ) : null}
         {bmi !== null ? (
@@ -130,7 +123,7 @@ export default function BodyScreen() {
             .map(({ record, before }) => (
               <View key={record.date} style={styles.row}>
                 <View
-                  accessibilityLabel={[format.day(record.date, today), format.weight(record.kg), before ? signed(record.kg - before.kg) : null]
+                  accessibilityLabel={[format.day(record.date, today), format.weight(record.kg), before ? format.weightChange(record.kg - before.kg) : null]
                     .filter(Boolean)
                     .join(', ')}
                   accessible
@@ -141,7 +134,7 @@ export default function BodyScreen() {
                     {/* The change since the weigh-in before, as Record showed it beside each one. */}
                     {before ? (
                       <AppText color="muted" variant="label">
-                        {signed(record.kg - before.kg)}
+                        {format.weightChange(record.kg - before.kg)}
                       </AppText>
                     ) : null}
                   </View>

@@ -117,15 +117,17 @@ class Phone:
     def read_screen(self) -> list[Node]:
         for _ in range(4):
             self.shell("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml", timeout=60)
-            source = self.shell("cat /sdcard/ui.xml 2>/dev/null")
-            if source.strip().startswith("<?xml"):
+            try:
+                # Now and then the file is not there or breaks off in the middle.
+                screen = ElementTree.fromstring(self.shell("cat /sdcard/ui.xml 2>/dev/null").strip())
                 break
-            time.sleep(1)
+            except ElementTree.ParseError:
+                time.sleep(1)
         else:
             raise CheckFailed("the screen could not be read")
 
         found = []
-        for item in ElementTree.fromstring(source).iter("node"):
+        for item in screen.iter("node"):
             box = re.match(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", item.get("bounds", ""))
             if not box:
                 continue

@@ -9,10 +9,13 @@ name: APK
 on:
   push:
     branches: [claude/record-merge, main]
+    # What does not go into the app.
     paths-ignore:
       - '**.md'
       - 'docs/**'
       - 'store/**'
+      - 'scripts/device-check.py'
+      - '.github/workflows/device.yml'
   workflow_dispatch:
 
 permissions:

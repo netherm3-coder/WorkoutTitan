@@ -4,7 +4,7 @@ import { getLocales } from 'expo-localization';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 jest.mock('expo-localization', () => ({ getLocales: jest.fn() }));
 
@@ -75,6 +75,23 @@ describe('tabs', () => {
     expect(await screen.findByText(content)).toBeOnTheScreen();
     expect(app.getPathname()).toBe(pathname);
     expect(tab(name)).toBeSelected();
+  });
+});
+
+describe('the width of a tab', () => {
+  // On Android React Native keeps the width a view starts from when its style begins to set one,
+  // which `flex` does. The tab that was open before then stays as wide as its name.
+  it('starts from its content whether the tab is open or not', async () => {
+    const user = userEvent.setup();
+    await startApp();
+    await screen.findByRole('header', { name: 'Room of Records' });
+    await user.press(tab('Workouts'));
+
+    for (const item of screen.getAllByRole('tab')) {
+      const style = StyleSheet.flatten(item.props.style as StyleProp<ViewStyle>);
+      expect(style).toHaveProperty('flexDirection', 'row');
+      for (const width of ['flex', 'flexBasis', 'width']) expect(style).not.toHaveProperty(width);
+    }
   });
 });
 

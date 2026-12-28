@@ -104,9 +104,12 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     borderRadius: radii.pill,
   },
-  // Idle tabs share the space the focused tab leaves.
+  // Idle tabs share the space the focused tab leaves. This must not be `flex: 1`: that also sets
+  // the width a tab starts from, and on Android React Native keeps the old one when the style
+  // changes. A tab that was open once stayed as wide as its name and pushed the last ones off
+  // the screen.
   itemIdle: {
-    flex: 1,
+    flexGrow: 1,
   },
   // The focused tab is as wide as its name needs, and gives way only when the screen is too small.
   itemFocused: {

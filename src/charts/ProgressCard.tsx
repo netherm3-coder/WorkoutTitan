@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useToday } from '@/calendar';
 import { AppText, Card, Chip } from '@/components';
-import { daysBetween, isTimed, type JournalDiscipline, type ProgressSeries } from '@/domain';
+import { daysBetween, isTimed, pointsToChart, type JournalDiscipline, type ProgressSeries } from '@/domain';
 import { formatDuration, formatNumber, useFormat, weightIn } from '@/format';
 import { useLanguage } from '@/i18n';
 import { spacing } from '@/theme';
@@ -42,7 +42,8 @@ function captionOf(series: ProgressSeries): Caption {
 /**
  * The filter and the progress chart of the journal, as in Record: pick a discipline, and the
  * journal lists only its entries while the chart shows how its results went, one point for the
- * best of each day. With all disciplines there is nothing to chart.
+ * best of each day, or of each week or month once there are years of them. With all disciplines
+ * there is nothing to chart.
  */
 export function ProgressCard({ disciplines, series, chosen, onChoose }: ProgressCardProps) {
   const { t } = useTranslation();
@@ -88,7 +89,7 @@ function Progress({ chosen, series }: Pick<ProgressCardProps, 'chosen' | 'series
 
   const hasTimes = current.times.length >= 2;
   const showsTimes = hasTimes && timesOf.includes(current.discipline);
-  const points = showsTimes ? current.times : current.points;
+  const days = showsTimes ? current.times : current.points;
 
   const name = (item: ProgressSeries) => format.discipline(item.exercise, item.latest);
   const kilograms = !showsTimes && (current.metric === 'addedLoad' || current.exercise.kind === 'weight');
@@ -106,8 +107,10 @@ function Progress({ chosen, series }: Pick<ProgressCardProps, 'chosen' | 'series
   const shown = (value: number) => (kilograms ? weightIn(value, format.units.weight) : value);
   const short = (value: number) => (timed ? formatDuration(value) : formatNumber(value, language, kilograms ? 1 : 2));
 
+  const { period, points } = pointsToChart(days, higherIsBetter);
   const caption = showsTimes ? 'fastest' : captionOf(current);
   const unit = kilograms ? format.weightUnit : showsTimes ? null : current.exercise.unit;
+  const stretch = t(`progress.period.${period}`);
   const first = points[0];
   const last = points[points.length - 1];
 
@@ -128,7 +131,9 @@ function Progress({ chosen, series }: Pick<ProgressCardProps, 'chosen' | 'series
         </View>
       ) : null}
       <AppText color="muted" variant="label">
-        {unit ? t(`progress.captionIn.${caption}`, { unit }) : t(`progress.caption.${caption}`)}
+        {unit
+          ? t(`progress.captionIn.${caption}`, { period: stretch, unit })
+          : t(`progress.caption.${caption}`, { period: stretch })}
       </AppText>
 
       {first && last && points.length >= 2 ? (
@@ -142,7 +147,7 @@ function Progress({ chosen, series }: Pick<ProgressCardProps, 'chosen' | 'series
           steps={timed ? TIME_STEPS : undefined}
           summary={t('progress.summary', {
             discipline: name(current),
-            count: points.length,
+            count: days.length,
             first: spoken(first.value),
             from: format.day(first.date, today),
             last: spoken(last.value),

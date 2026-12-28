@@ -72,6 +72,20 @@ describe('the progress chart of the journal', () => {
     expect(screen.getByRole('image', { name: /^Chart of Pull-ups, days with a result: 3\. From 10 \(.+\) to 11 \(.+\)\.$/ })).toBeOnTheScreen();
   });
 
+  it('shows the best of each month for years of results, and says so', async () => {
+    const { user } = await startApp('/workouts', (db) =>
+      addEntries(
+        db,
+        Array.from({ length: 400 }, (_, index) => entry(PULLUPS, daysAgo(index * 3), { reps: (index % 9) + 1 })),
+        1,
+      ),
+    );
+    await user.press(screen.getByRole('radio', { name: 'Pull-ups' }));
+
+    expect(screen.getByText('Most reps in a month')).toBeOnTheScreen();
+    expect(screen.getByRole('image', { name: /^Chart of Pull-ups, days with a result: 400\. From 9 \(.+\) to \d \(.+\)\.$/ })).toBeOnTheScreen();
+  });
+
   it('draws its scale once it knows its width', async () => {
     const { user } = await startApp('/workouts', seed);
     await user.press(screen.getByRole('radio', { name: 'Pull-ups' }));

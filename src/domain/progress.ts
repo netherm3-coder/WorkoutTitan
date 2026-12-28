@@ -1,4 +1,4 @@
-import type { Day } from './dates';
+import { addDays, monthOf, weekdayOf, type Day } from './dates';
 import type { WorkoutEntry } from './entry';
 import { disciplineKey, type Exercise } from './exercises';
 import { chronological, type History } from './history';
@@ -106,13 +106,48 @@ function bestOfDays(
   valueOf: (entry: WorkoutEntry) => number | null,
   higherIsBetter: boolean,
 ): ProgressPoint[] {
-  const best = new Map<Day, number>();
+  const points: ProgressPoint[] = [];
   for (const entry of entries) {
     const value = valueOf(entry);
-    if (value === null || !Number.isFinite(value)) continue;
-
-    const kept = best.get(entry.date);
-    if (kept === undefined || (higherIsBetter ? value > kept : value < kept)) best.set(entry.date, value);
+    if (value !== null && Number.isFinite(value)) points.push({ date: entry.date, value });
   }
-  return [...best].map(([date, value]) => ({ date, value }));
+  return bestOfEach(points, (day) => day, higherIsBetter);
+}
+
+/** The best point of each stretch of time, in the order the stretches come in. */
+function bestOfEach(
+  points: readonly ProgressPoint[],
+  stretchOf: (day: Day) => string,
+  higherIsBetter: boolean,
+): ProgressPoint[] {
+  const best = new Map<string, ProgressPoint>();
+  for (const point of points) {
+    const stretch = stretchOf(point.date);
+    const kept = best.get(stretch);
+    if (!kept || (higherIsBetter ? point.value > kept.value : point.value < kept.value)) best.set(stretch, point);
+  }
+  return [...best.values()];
+}
+
+/** The stretch of time one point of a chart stands for. */
+export type ChartPeriod = 'day' | 'week' | 'month';
+
+/** As many points as a line across a phone can show one by one. More run into a solid block. */
+const LEGIBLE_POINTS = 90;
+
+/**
+ * The points for a chart: the best of every day while the line stays legible, then the best of
+ * every week, and for years of training the best of every month. A point keeps the day its
+ * result was set on.
+ */
+export function pointsToChart(
+  points: readonly ProgressPoint[],
+  higherIsBetter: boolean,
+): { period: ChartPeriod; points: readonly ProgressPoint[] } {
+  if (points.length <= LEGIBLE_POINTS) return { period: 'day', points };
+
+  const weeks = bestOfEach(points, (day) => addDays(day, -weekdayOf(day)), higherIsBetter);
+  if (weeks.length <= LEGIBLE_POINTS) return { period: 'week', points: weeks };
+
+  return { period: 'month', points: bestOfEach(points, monthOf, higherIsBetter) };
 }

@@ -865,22 +865,22 @@
     "all": "All",
     "pick": "Choose a discipline to see its chart and only its entries.",
     "caption": {
-      "reps": "Most reps in a day",
-      "load": "Heaviest weight in a day",
-      "addedLoad": "Heaviest added weight in a day",
-      "fastest": "Best time of each day; higher is faster",
-      "longest": "Longest time in a day",
-      "most": "Best result of each day",
-      "least": "Best result of each day; higher is less"
+      "reps": "Most reps in a {{period}}",
+      "load": "Heaviest weight in a {{period}}",
+      "addedLoad": "Heaviest added weight in a {{period}}",
+      "fastest": "Best time of each {{period}}; higher is faster",
+      "longest": "Longest time in a {{period}}",
+      "most": "Best result of each {{period}}",
+      "least": "Best result of each {{period}}; higher is less"
     },
     "captionIn": {
-      "reps": "Most reps in a day, {{unit}}",
-      "load": "Heaviest weight in a day, {{unit}}",
-      "addedLoad": "Heaviest added weight in a day, {{unit}}",
-      "fastest": "Best time of each day, {{unit}}; higher is faster",
-      "longest": "Longest time in a day, {{unit}}",
-      "most": "Best result of each day, {{unit}}",
-      "least": "Best result of each day, {{unit}}; higher is less"
+      "reps": "Most reps in a {{period}}, {{unit}}",
+      "load": "Heaviest weight in a {{period}}, {{unit}}",
+      "addedLoad": "Heaviest added weight in a {{period}}, {{unit}}",
+      "fastest": "Best time of each {{period}}, {{unit}}; higher is faster",
+      "longest": "Longest time in a {{period}}, {{unit}}",
+      "most": "Best result of each {{period}}, {{unit}}",
+      "least": "Best result of each {{period}}, {{unit}}; higher is less"
     },
     "needTwoDays": "The chart appears once there are results from at least two days.",
     "noChart": "Text results have no chart.",
@@ -889,6 +889,11 @@
       "title": "What the chart shows",
       "result": "Result",
       "time": "Time"
+    },
+    "period": {
+      "day": "day",
+      "week": "week",
+      "month": "month"
     }
   },
   "photos": {

@@ -1,5 +1,6 @@
 import { BENCH_PRESS, customExercise, PULLUPS, RUN, SHUTTLE } from '../exercises';
-import { journalDisciplines, progressSeries } from '../progress';
+import { addDays } from '../dates';
+import { journalDisciplines, pointsToChart, progressSeries } from '../progress';
 import { entry, history, minutes, resetSequence, seconds } from './support';
 
 beforeEach(resetSequence);
@@ -135,6 +136,51 @@ describe('progressSeries', () => {
 
   it('has nothing to show without results', () => {
     expect(progressSeries(history([]))).toEqual([]);
+  });
+});
+
+describe('pointsToChart', () => {
+  /** A result every so many days from Monday, 5 January 2026: 1, 2, 3 and so on, over and over up to 9. */
+  const every = (days: number, count: number) =>
+    Array.from({ length: count }, (_, index) => ({ date: addDays('2026-01-05', index * days), value: (index % 9) + 1 }));
+
+  it('leaves the days alone while a line can show them all', () => {
+    const points = every(2, 90);
+
+    expect(pointsToChart(points, true)).toEqual({ period: 'day', points });
+    expect(pointsToChart([], true)).toEqual({ period: 'day', points: [] });
+  });
+
+  it('takes the best of every week, Monday to Sunday, once there are too many days', () => {
+    const { period, points } = pointsToChart(every(1, 100), true);
+
+    expect(period).toBe('week');
+    expect(points).toHaveLength(15);
+    // 1 to 7 in the first week, 8, 9, 1 to 5 in the second, each on the day it was set.
+    expect(points.slice(0, 2)).toEqual([
+      { date: '2026-01-11', value: 7 },
+      { date: '2026-01-13', value: 9 },
+    ]);
+  });
+
+  it('takes the shortest time where less is better, and the first of equal results', () => {
+    const { points } = pointsToChart(every(1, 100), false);
+
+    expect(points.slice(0, 3)).toEqual([
+      { date: '2026-01-05', value: 1 },
+      { date: '2026-01-14', value: 1 },
+      { date: '2026-01-23', value: 1 },
+    ]);
+  });
+
+  it('takes the best of every month for years of training', () => {
+    const { period, points } = pointsToChart(every(3, 400), true);
+
+    expect(period).toBe('month');
+    // From January 2026 to April 2029.
+    expect(points).toHaveLength(40);
+    expect(points.every((point) => point.value === 9)).toBe(true);
+    expect(points[0]).toEqual({ date: '2026-01-29', value: 9 });
   });
 });
 

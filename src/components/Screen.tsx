@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { minTouchTarget, spacing, ToneProvider, useTheme } from '@/theme';
@@ -42,39 +42,43 @@ export function Screen({ title, subtitle, onBack, backLabel, pinFirst = false, c
       <View style={[StyleSheet.absoluteFill, styles.scrim, { backgroundColor: theme.backdrop.scrim }]} />
 
       <ToneProvider tone="backdrop">
-        <SafeAreaView edges={onBack ? FULL_SCREEN_EDGES : TAB_SCREEN_EDGES} style={styles.safeArea}>
-          <ScrollView
-            contentContainerStyle={styles.content}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            stickyHeaderIndices={pinFirst ? [firstChild] : undefined}
-          >
-            {onBack ? (
-              <Pressable
-                accessibilityLabel={backLabel}
-                accessibilityRole="button"
-                hitSlop={spacing.sm}
-                onPress={onBack}
-                style={({ pressed }) => [styles.back, pressed && styles.pressed]}
-              >
-                <Ionicons color={theme.backdrop.heading} name="chevron-back" size={26} />
-              </Pressable>
-            ) : null}
-
-            <View style={styles.header}>
-              <AppText align="center" variant="display">
-                {title}
-              </AppText>
-              {subtitle ? (
-                <AppText align="center" color="muted">
-                  {subtitle}
-                </AppText>
+        {/* The app draws under the system bars, and such a window keeps its height when the keyboard
+            comes up. So the page is shortened here; Android then scrolls to the field typed into. */}
+        <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+          <SafeAreaView edges={onBack ? FULL_SCREEN_EDGES : TAB_SCREEN_EDGES} style={styles.fill}>
+            <ScrollView
+              contentContainerStyle={styles.content}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              stickyHeaderIndices={pinFirst ? [firstChild] : undefined}
+            >
+              {onBack ? (
+                <Pressable
+                  accessibilityLabel={backLabel}
+                  accessibilityRole="button"
+                  hitSlop={spacing.sm}
+                  onPress={onBack}
+                  style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+                >
+                  <Ionicons color={theme.backdrop.heading} name="chevron-back" size={26} />
+                </Pressable>
               ) : null}
-            </View>
 
-            {children}
-          </ScrollView>
-        </SafeAreaView>
+              <View style={styles.header}>
+                <AppText align="center" variant="display">
+                  {title}
+                </AppText>
+                {subtitle ? (
+                  <AppText align="center" color="muted">
+                    {subtitle}
+                  </AppText>
+                ) : null}
+              </View>
+
+              {children}
+            </ScrollView>
+          </SafeAreaView>
+        </KeyboardAvoidingView>
       </ToneProvider>
     </View>
   );
@@ -87,7 +91,7 @@ const styles = StyleSheet.create({
   scrim: {
     pointerEvents: 'none',
   },
-  safeArea: {
+  fill: {
     flex: 1,
   },
   content: {

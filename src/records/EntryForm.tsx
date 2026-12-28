@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useToday } from '@/calendar';
 import { AppText, Button, Card, Chip, DayStepper, FieldRow, TextField } from '@/components';
 import {
+  byUse,
   coursesToOffer,
   entryOneRepMaxKg,
   oneRepMaxWorthShowing,
@@ -43,7 +44,7 @@ export type EntryFormProps = {
   initial: Draft;
   /** The exercises to choose from. */
   exercises: readonly Exercise[];
-  /** The results so far, for the distances to offer. */
+  /** The results so far: what is logged most often comes first in the form. */
   entries: readonly WorkoutEntry[];
   /** Weigh-ins, for the one-rep max of a set against body weight. */
   weights: readonly WeightRecord[];
@@ -166,7 +167,7 @@ export function EntryForm({ initial, exercises, entries, weights, onSubmit, onDe
       <Card>
         <AppText variant="label">{t('entry.exercise')}</AppText>
         <View accessibilityRole="radiogroup" style={styles.chips}>
-          {exercises.map((item) => (
+          {byUse(exercises, entries).map((item) => (
             <Chip
               key={item.id}
               label={format.exercise(item)}

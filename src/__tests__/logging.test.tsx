@@ -6,7 +6,7 @@ import { Linking } from 'react-native';
 import { addEntries, listEntries, saveBodyWeight, setGoal, type Connection } from '@/db';
 import { openTestDatabase } from '@/db/__tests__/testDatabase';
 import { openRecordDatabase } from '@/db/open';
-import { addDays, dayOf, PULLUPS, RUN } from '@/domain';
+import { addDays, dayOf, DIPS, PULLUPS, RUN } from '@/domain';
 import { entry } from '@/domain/__tests__/support';
 
 jest.mock('expo-localization', () => ({ getLocales: jest.fn() }));
@@ -60,7 +60,7 @@ describe('logging a result', () => {
 
     await user.press(screen.getByRole('tab', { name: 'Workouts' }));
     expect(await screen.findByRole('button', { name: 'Pull-ups, 12 (+7.5 kg), Personal best' })).toBeOnTheScreen();
-    expect(screen.getByText('Today')).toBeOnTheScreen();
+    expect(screen.getByText(/^Today, (Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/)).toBeOnTheScreen();
     expect(screen.getByText('after the night shift')).toBeOnTheScreen();
   });
 
@@ -123,6 +123,24 @@ describe('logging a result', () => {
 
     await screen.findByRole('button', { name: /Pull-ups, 9/ });
     expect(await listEntries(db)).toMatchObject([{ date: addDays(today, -1), reps: 9 }]);
+  });
+
+  it('offers the exercises logged most often first', async () => {
+    await startApp('/entry/new', (db) =>
+      addEntries(
+        db,
+        [
+          entry(RUN, '2026-01-05', { distanceM: 5000, durationMs: 1_500_000 }),
+          entry(RUN, '2026-01-06', { distanceM: 5000, durationMs: 1_500_000 }),
+          entry(DIPS, '2026-01-07', { reps: 10 }),
+        ],
+        1,
+      ),
+    );
+
+    const offered = screen.getAllByRole('radio').map((chip) => chip.props.accessibilityLabel);
+    expect(offered.slice(0, 4)).toEqual(['Run', 'Dips', 'Pull-ups', 'Push-ups']);
+    expect(screen.getByRole('radio', { name: 'Dips' })).toBeChecked();
   });
 
   it('starts from the exercise that was logged last', async () => {
@@ -288,8 +306,8 @@ describe('the journal', () => {
       'Pull-ups, 9',
       'Pull-ups, 10, Personal best',
     ]);
-    expect(screen.getByText('7 January')).toBeOnTheScreen();
-    expect(screen.getByText('5 January')).toBeOnTheScreen();
+    expect(screen.getByText('7 January, Wed')).toBeOnTheScreen();
+    expect(screen.getByText('5 January, Mon')).toBeOnTheScreen();
   });
 
   it('opens a result for editing with its numbers filled in, and saves the change', async () => {

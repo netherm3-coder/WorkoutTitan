@@ -15,7 +15,7 @@ import { useLanguage } from '@/i18n';
 
 import { formatLength, formatWeight, lengthField, weightField } from './amounts';
 import { formatChange, formatWeightChange } from './changes';
-import { formatDay, formatElapsed } from './dates';
+import { formatDay, formatElapsed, formatWeekday } from './dates';
 import { formatNumber } from './numbers';
 import { courseName, disciplineName, exerciseKind, exerciseName, formatGoal, formatResult } from './results';
 import { useUnits } from './UnitsProvider';
@@ -31,6 +31,8 @@ export function useFormat() {
       units,
       number: (value: number) => formatNumber(value, language),
       day: (day: Day, today: Day) => formatDay(day, today, t),
+      /** "пн": the day of the week, to stand after a day. */
+      weekday: (day: Day) => formatWeekday(day, t),
       exercise: (exercise: Exercise) => exerciseName(exercise, t),
       kind: (exercise: Exercise) => exerciseKind(exercise, t),
       discipline: (exercise: Exercise, measures: Pick<Measures, 'distanceM' | 'segments'>) =>

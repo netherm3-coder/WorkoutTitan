@@ -2,6 +2,7 @@ import {
   BENCH_PRESS,
   BODYWEIGHT_CLASSICS,
   BUILT_IN_EXERCISES,
+  byUse,
   changeExercise,
   choosesDirection,
   customExercise,
@@ -196,5 +197,20 @@ describe('changeExercise', () => {
 
   it('refuses a built-in exercise', () => {
     expect(() => changeExercise(PULLUPS, { name: 'Chin-ups' })).toThrow('built-in');
+  });
+});
+
+describe('byUse', () => {
+  const PLANK = customExercise({ id: 'own:plank', name: 'Планка', kind: 'duration' });
+  const logged = (...exercises: { id: string }[]) => exercises.map((exercise) => ({ exerciseId: exercise.id }));
+
+  it('puts the exercises logged most often first and leaves the rest in their order', () => {
+    const order = byUse([...BUILT_IN_EXERCISES, PLANK], logged(RUN, PLANK, RUN, PLANK, RUN, DIPS));
+
+    expect(order).toEqual([RUN, PLANK, DIPS, PULLUPS, PUSHUPS, BENCH_PRESS, SPRINT, SHUTTLE]);
+  });
+
+  it('changes nothing before the first result', () => {
+    expect(byUse(BUILT_IN_EXERCISES, [])).toEqual(BUILT_IN_EXERCISES);
   });
 });

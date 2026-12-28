@@ -13,6 +13,7 @@ import {
   formatNumber,
   formatResult,
   formatLength,
+  formatWeekday,
   formatWeight,
   durationFields,
   joinDuration,
@@ -283,6 +284,14 @@ describe('formatElapsed', () => {
     expect(formatElapsed(span(2, 0, 0), en)).toBe('2 years');
     expect(formatElapsed(span(0, 0, 12), en)).toBe('12 days');
     expect(formatElapsed(span(0, 0, 0, 0), uk)).toBe('0 днів');
+  });
+});
+
+describe('formatWeekday', () => {
+  it('names the day of the week, short', () => {
+    expect(formatWeekday('2026-12-28', uk)).toBe('пн');
+    expect(formatWeekday('2026-12-27', uk)).toBe('нд');
+    expect(formatWeekday('2026-12-31', en)).toBe('Thu');
   });
 });
 

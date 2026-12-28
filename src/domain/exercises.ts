@@ -113,6 +113,16 @@ export function exerciseLookup(custom: readonly Exercise[] = []): ExerciseLookup
   return (id) => byId.get(id);
 }
 
+/**
+ * Exercises in the order they are offered for a new result: the ones logged most often first, as
+ * in Record, and the rest in the order they came in.
+ */
+export function byUse(exercises: readonly Exercise[], entries: readonly { exerciseId: string }[]): Exercise[] {
+  const times = new Map<string, number>();
+  for (const { exerciseId } of entries) times.set(exerciseId, (times.get(exerciseId) ?? 0) + 1);
+  return [...exercises].sort((a, b) => (times.get(b.id) ?? 0) - (times.get(a.id) ?? 0));
+}
+
 /** Exercises timed against the clock, where the distance is part of what is being measured. */
 export function isRace(exercise: Exercise): boolean {
   return exercise.kind === 'distanceTime' || exercise.kind === 'shuttle';

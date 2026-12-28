@@ -111,7 +111,7 @@ export default function WorkoutsScreen() {
       {groups.map((group) => (
         <Card key={group.day}>
           <AppText color="muted" variant="label">
-            {format.day(group.day, today)}
+            {`${format.day(group.day, today)}, ${format.weekday(group.day)}`}
           </AppText>
           {group.rows.map(({ entry, exercise }) => (
             <EntryRow

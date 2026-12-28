@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 
-import { addDays, type Day, type Elapsed } from '@/domain';
+import { addDays, weekdayOf, type Day, type Elapsed } from '@/domain';
 
 const MONTHS = [
   'dates.months.1',
@@ -31,6 +31,21 @@ export function formatDay(day: Day, today: Day, t: TFunction): string {
 /** A day with its year, whatever day it is now: "12 November 2026". */
 export function formatFullDay(day: Day, t: TFunction): string {
   return `${withoutYear(day, t)} ${day.slice(0, 4)}`;
+}
+
+const WEEKDAYS = [
+  'dates.weekdays.1',
+  'dates.weekdays.2',
+  'dates.weekdays.3',
+  'dates.weekdays.4',
+  'dates.weekdays.5',
+  'dates.weekdays.6',
+  'dates.weekdays.7',
+] as const;
+
+/** The day of the week, short, the way it stands after a date: "12 листопада, чт". */
+export function formatWeekday(day: Day, t: TFunction): string {
+  return t(WEEKDAYS[weekdayOf(day)] ?? WEEKDAYS[0]);
 }
 
 function withoutYear(day: Day, t: TFunction): string {

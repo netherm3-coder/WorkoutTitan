@@ -2,7 +2,7 @@
 
 export { formatLength, formatWeight, lengthField, weightField } from './amounts';
 export { formatChange, formatWeightChange } from './changes';
-export { formatDay, formatElapsed } from './dates';
+export { formatDay, formatElapsed, formatWeekday } from './dates';
 export { formatNumber, parseDecimal, roundTo } from './numbers';
 export { courseName, disciplineName, exerciseKind, exerciseName, formatGoal, formatResult } from './results';
 export { durationFields, formatDuration, joinDuration, splitDuration, type DurationParts } from './time';

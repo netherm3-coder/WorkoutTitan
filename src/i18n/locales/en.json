@@ -412,6 +412,7 @@
     "trendSummary": "Weight chart, weigh-ins: {{count}}. From {{first}} ({{from}}) to {{last}} ({{to}}).",
     "recent": "Recent weigh-ins",
     "deleteWeight": "Delete the weight of {{day}}",
+    "weightDeleted": "The weigh-in of {{day}} is deleted.",
     "heightField": "Height, {{unit}}",
     "saveHeight": "Save height",
     "bmi": "Body mass index: {{value}} ({{category}})",
@@ -754,7 +755,11 @@
       },
       "chart": {
         "title": "Progress chart",
-        "body": "One point a day, the best result of that day. For times the scale is upside down, so up is always better. If most sets of a bodyweight exercise had extra load, the chart shows the extra load."
+        "body": "One point a day, the best result of that day. For times the scale is upside down, so up is always better. If most sets of a bodyweight exercise had extra load, the chart shows the extra load. Where a time was logged beside the number, the chart can show the time instead."
+      },
+      "changes": {
+        "title": "Change since the one before",
+        "body": "With one discipline chosen in the journal, each result shows how it differs from the one before it. Sets with extra load are compared with sets with extra load: by the load first, and at the same load by the reps. Sets without load are compared with each other."
       },
       "bmi": {
         "title": "Body mass index",
@@ -766,7 +771,7 @@
       },
       "counters": {
         "title": "Counters",
-        "body": "Training experience and sobriety count the days from the dates you set in Counters in the settings."
+        "body": "Training experience, days without alcohol and days without smoking are counted from the dates set in Counters in the settings. Days without alcohol earn achievements too."
       }
     }
   },

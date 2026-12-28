@@ -15,3 +15,4 @@ export { TabBar } from './TabBar';
 export { TextField, type TextFieldProps } from './TextField';
 export { ThemeSwatch } from './ThemeSwatch';
 export { ToastProvider, useToast, type Toast } from './Toast';
+export { UndoCard, type UndoCardProps } from './UndoCard';

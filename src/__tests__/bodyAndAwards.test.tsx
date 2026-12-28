@@ -65,6 +65,14 @@ describe('body weight', () => {
 
     expect(await screen.findByLabelText('Weight: 81 kg')).toBeOnTheScreen();
     expect(await listBodyWeights(db)).toEqual([{ date: daysAgo(8), kg: 81 }]);
+
+    // One press is easy to miss by, so it can be taken back.
+    expect(screen.getByText('The weigh-in of Yesterday is deleted.')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Bring back' }));
+
+    expect(await screen.findByLabelText('Weight: 80.4 kg')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Bring back' })).not.toBeOnTheScreen();
+    expect(await listBodyWeights(db)).toHaveLength(2);
   });
 
   it('lists every weigh-in with its change, the older ones on request', async () => {

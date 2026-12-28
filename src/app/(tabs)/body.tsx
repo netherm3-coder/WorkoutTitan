@@ -5,8 +5,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useChosenDay } from '@/calendar';
 import { BodyMapCard, WeightTrendCard } from '@/charts';
-import { AppText, Button, Card, DayStepper, Icon, Screen, TextField } from '@/components';
-import { bmiOf } from '@/domain';
+import { AppText, Button, Card, DayStepper, Icon, Screen, TextField, UndoCard } from '@/components';
+import { bmiOf, type WeightRecord } from '@/domain';
 import { lengthFrom, parseDecimal, useFormat, weightFrom } from '@/format';
 import { PhotosCard } from '@/photos';
 import { useBodyParts, useRecords } from '@/records';
@@ -29,6 +29,8 @@ export default function BodyScreen() {
   const [weight, setWeight] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [listed, setListed] = useState(RECENT);
+  /** The weigh-in deleted last, while it can still be brought back. */
+  const [deleted, setDeleted] = useState<WeightRecord | null>(null);
 
   // Weigh-ins come oldest first.
   const { weights } = history;
@@ -62,7 +64,12 @@ export default function BodyScreen() {
       setProblem(t('body.invalidWeight'));
       return;
     }
-    attempt(saveBodyWeight({ date: day, kg: weightFrom(typed, format.units.weight) }).then(() => setWeight('')));
+    attempt(
+      saveBodyWeight({ date: day, kg: weightFrom(typed, format.units.weight) }).then(() => {
+        setWeight('');
+        setDeleted(null);
+      }),
+    );
   };
 
   return (
@@ -111,6 +118,13 @@ export default function BodyScreen() {
         ) : null}
       </Card>
 
+      {deleted ? (
+        <UndoCard
+          onUndo={() => attempt(saveBodyWeight(deleted).then(() => setDeleted(null)))}
+          text={t('body.weightDeleted', { day: format.day(deleted.date, today) })}
+        />
+      ) : null}
+
       {weights.length >= 2 ? <WeightTrendCard weights={weights} /> : null}
 
       {weights.length > 0 ? (
@@ -143,7 +157,7 @@ export default function BodyScreen() {
                 <Pressable
                   accessibilityLabel={t('body.deleteWeight', { day: format.day(record.date, today) })}
                   accessibilityRole="button"
-                  onPress={() => attempt(deleteBodyWeight(record.date))}
+                  onPress={() => attempt(deleteBodyWeight(record.date).then(() => setDeleted(record)))}
                   style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
                 >
                   <Icon name="close" />

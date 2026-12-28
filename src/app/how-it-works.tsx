@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AppText, Card, Screen } from '@/components';
 
 /** The rules of the sport part, in the order a person meets them: results, then the body. */
-const SECTIONS = ['index', 'oneRepMax', 'status', 'disciplines', 'goals', 'chart', 'bmi', 'bodyMap', 'counters'] as const;
+const SECTIONS = ['index', 'oneRepMax', 'status', 'disciplines', 'goals', 'chart', 'changes', 'bmi', 'bodyMap', 'counters'] as const;
 
 /**
  * How the app counts, as Record's "How does it work?" told it: the strength index, the one-rep

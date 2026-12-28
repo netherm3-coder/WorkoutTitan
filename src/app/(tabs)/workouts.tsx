@@ -6,7 +6,7 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { useToday } from '@/calendar';
 import { ProgressCard } from '@/charts';
-import { AppText, Button, Card, EmptyState, Screen } from '@/components';
+import { AppText, Button, Card, EmptyState, Screen, UndoCard } from '@/components';
 import {
   changesSincePrevious,
   disciplineKey,
@@ -96,18 +96,7 @@ export default function WorkoutsScreen() {
     <Screen subtitle={t('workouts.subtitle')} title={t('workouts.title')}>
       <Button label={t('journal.add')} onPress={() => router.push('/entry/new')} />
 
-      {lastDeleted ? (
-        <Card tone="cardAlt">
-          <View style={styles.undo}>
-            <AppText style={styles.grow}>{t('journal.deleted')}</AppText>
-            <Pressable accessibilityRole="button" hitSlop={spacing.md} onPress={() => void undoDelete()}>
-              <AppText color="accent" strong>
-                {t('journal.undo')}
-              </AppText>
-            </Pressable>
-          </View>
-        </Card>
-      ) : null}
+      {lastDeleted ? <UndoCard onUndo={() => void undoDelete()} text={t('journal.deleted')} /> : null}
 
       {disciplines.length > 0 ? (
         <ProgressCard chosen={filter} disciplines={disciplines} onChoose={choose} series={progress} />
@@ -258,11 +247,6 @@ function EntryLink({ icon, label, spoken, url }: EntryLinkProps) {
 }
 
 const styles = StyleSheet.create({
-  undo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
   entry: {
     minHeight: minTouchTarget,
     flexDirection: 'row',

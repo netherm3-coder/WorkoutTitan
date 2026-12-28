@@ -291,7 +291,7 @@
     "news": {
       "title_one": "{{count}} new item for the camp",
       "title_other": "{{count}} new items for the camp",
-      "more": "and {{count}} more",
+      "more": "and {{count}} more",
       "tryOn": "Try on",
       "hide": "Hide"
     }

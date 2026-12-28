@@ -31,3 +31,9 @@ export type TextVariant = keyof typeof typeScale;
 
 /** Smallest comfortable touch target. */
 export const minTouchTarget = 48;
+
+/**
+ * The widest a page gets, for tablets and unfolded phones: beyond it lines of text get too long
+ * to read, and the picture of the camp takes the whole screen.
+ */
+export const pageWidth = 600;

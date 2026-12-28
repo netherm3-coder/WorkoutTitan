@@ -2,7 +2,7 @@ import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from 'expo-
 import { useContext } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { minTouchTarget, radii, spacing, typeScale, useTheme } from '@/theme';
+import { minTouchTarget, pageWidth, radii, spacing, typeScale, useTheme } from '@/theme';
 import { withAlpha } from '@/theme/color';
 
 const ICON_SIZE = 24;
@@ -95,6 +95,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: pageWidth,
   },
   item: {
     minHeight: minTouchTarget,

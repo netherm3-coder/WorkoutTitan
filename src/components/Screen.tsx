@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { minTouchTarget, spacing, ToneProvider, useTheme } from '@/theme';
+import { minTouchTarget, pageWidth, spacing, ToneProvider, useTheme } from '@/theme';
 
 import { AppText } from './AppText';
 
@@ -96,6 +96,9 @@ const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: pageWidth,
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.xxl,
     paddingBottom: spacing.xxxl,

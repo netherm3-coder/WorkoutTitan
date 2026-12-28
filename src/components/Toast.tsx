@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useState, type ComponentProps, ty
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { radii, spacing, useTheme } from '@/theme';
+import { pageWidth, radii, spacing, useTheme } from '@/theme';
 
 import { AppText } from './AppText';
 import { Card } from './Card';
@@ -85,9 +85,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: spacing.lg,
     right: spacing.lg,
+    alignItems: 'center',
     pointerEvents: 'box-none',
   },
   backing: {
+    width: '100%',
+    maxWidth: pageWidth - 2 * spacing.lg,
     borderRadius: radii.lg,
     boxShadow: '0 4px 16px rgba(0, 0, 0, 0.35)',
   },

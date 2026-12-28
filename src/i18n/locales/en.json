@@ -715,7 +715,7 @@
     "version": "Version {{version}}",
     "entriesOnPhone": "Entries on this phone: {{total}}",
     "counters": "Counters",
-    "countersHint": "Training experience and sobriety",
+    "countersHint": "Training experience, days without alcohol and smoking",
     "exercises": "Your exercises",
     "exercisesHint": "Add, change or remove",
     "parts": "Your measurements",
@@ -725,7 +725,7 @@
     "backup": "Backup",
     "backupHint": "A copy to a file, restoring it, and a table of entries",
     "recordImport": "Bring over from Record",
-    "recordImportHint": "Entries from the old app, from its export file",
+    "recordImportHint": "Results, weight, measurements and goals from the web app",
     "help": "How it works",
     "helpHint": "How records, 1RM and status are worked out"
   },

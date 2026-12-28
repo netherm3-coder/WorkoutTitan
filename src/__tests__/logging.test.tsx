@@ -94,6 +94,20 @@ describe('logging a result', () => {
     expect(await listEntries(db)).toMatchObject([{ exerciseId: 'run', distanceM: 5000, durationMs: 1_470_000, reps: null }]);
   });
 
+  it('takes a long time in hours', async () => {
+    const { db, user } = await startApp('/entry/new');
+
+    await user.press(screen.getByRole('radio', { name: 'Run' }));
+    await user.type(screen.getByLabelText('Distance, km'), '42.195');
+    await user.type(screen.getByLabelText('Hours'), '3');
+    await user.type(screen.getByLabelText('Minutes'), '58');
+    await user.type(screen.getByLabelText('Seconds'), '7');
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('button', { name: 'Run 42.2 km, 3:58:07, Personal best' })).toBeOnTheScreen();
+    expect(await listEntries(db)).toMatchObject([{ distanceM: 42_195, durationMs: ((3 * 60 + 58) * 60 + 7) * 1000 }]);
+  });
+
   it('logs for an earlier day, but not for a day that has not come', async () => {
     const { db, user } = await startApp('/entry/new');
 
@@ -196,6 +210,38 @@ describe('the journal', () => {
 
     expect(await screen.findByRole('button', { name: 'Pull-ups, 13 (+20 kg) (0:41), Personal best' })).toBeOnTheScreen();
     expect((await listEntries(db)).find((item) => item.id === 'best')).toMatchObject({ reps: 13, loadKg: 20, date: '2026-01-07' });
+  });
+
+  it('keeps an old result from Record as it was written while only its note changes', async () => {
+    const { db, user } = await startApp('/workouts', (db) =>
+      addEntries(
+        db,
+        [
+          entry(PULLUPS, '2026-01-05', { reps: 12, text: '12+10+8' }, { id: 'series' }),
+          entry(RUN, '2026-01-06', { durationMs: 1_500_000 }, { id: 'nowhere' }),
+        ],
+        1,
+      ),
+    );
+
+    await user.press(screen.getByRole('button', { name: 'Pull-ups, 12+10+8, Personal best' }));
+    expect(await screen.findByText('Written as "12+10+8". Once you change the numbers, only they stay.')).toBeOnTheScreen();
+    await user.type(screen.getByLabelText('Reps'), '0');
+    expect(screen.queryByText(/^Written as/)).not.toBeOnTheScreen();
+    await user.clear(screen.getByLabelText('Reps'));
+    await user.type(screen.getByLabelText('Reps'), '12');
+    await user.type(screen.getByLabelText('Note'), 'three sets');
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+
+    // A run without a distance is no reason to refuse a note on it.
+    await user.press(await screen.findByRole('button', { name: /^Run, 25:00/ }));
+    await user.type(await screen.findByLabelText('Note'), 'forgot how far');
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('forgot how far')).toBeOnTheScreen();
+    const entries = await listEntries(db);
+    expect(entries.find((item) => item.id === 'series')).toMatchObject({ reps: 12, text: '12+10+8', note: 'three sets' });
+    expect(entries.find((item) => item.id === 'nowhere')).toMatchObject({ durationMs: 1_500_000, distanceM: null, note: 'forgot how far' });
   });
 
   it('shows the links of a result for editing and drops a link that is cleared', async () => {

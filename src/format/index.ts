@@ -4,7 +4,7 @@ export { formatLength, formatWeight, lengthField, weightField } from './amounts'
 export { formatDay, formatElapsed } from './dates';
 export { formatNumber, parseDecimal, roundTo } from './numbers';
 export { disciplineName, exerciseKind, exerciseName, formatGoal, formatResult } from './results';
-export { formatDuration, joinDuration, splitDuration } from './time';
+export { durationFields, formatDuration, joinDuration, splitDuration, type DurationParts } from './time';
 export {
   CM_PER_IN,
   decimalsOf,

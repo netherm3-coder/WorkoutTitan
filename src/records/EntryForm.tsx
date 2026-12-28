@@ -17,9 +17,11 @@ import { spacing } from '@/theme';
 
 import {
   fieldsOf,
+  isOptional,
   LINK_FIELDS,
   readDraft,
   readLinks,
+  untouchedResult,
   type Draft,
   type DraftProblem,
   type LinkField,
@@ -51,8 +53,8 @@ const ROWS: readonly (readonly NumberField[])[] = [
   ['reps', 'load'],
   ['distance'],
   ['segments', 'segmentLength'],
-  ['minutes', 'seconds'],
   ['value'],
+  ['hours', 'minutes', 'seconds'],
 ];
 
 /** The form for a result: which exercise, which day, and the numbers that kind of exercise needs. */
@@ -78,6 +80,8 @@ export function EntryForm({ initial, exercises, weights, onSubmit, onDelete, onM
         return t('entry.reps');
       case 'load':
         return t(exercise.kind === 'weight' ? 'entry.barWeight' : 'entry.extraWeight', { unit: format.weightUnit });
+      case 'hours':
+        return t('entry.hours');
       case 'minutes':
         return t('entry.minutes');
       case 'seconds':
@@ -92,9 +96,6 @@ export function EntryForm({ initial, exercises, weights, onSubmit, onDelete, onM
         return exercise.unit ? t('entry.valueIn', { unit: exercise.unit }) : t('entry.value');
     }
   };
-
-  // A set against body weight needs only its reps; the load and the time are extras.
-  const optional = (field: NumberField) => exercise.kind === 'bodyweight' && field !== 'reps';
 
   const linkLabel = (field: LinkField): string => t(field === 'videoUrl' ? 'entry.videoUrl' : 'entry.resultUrl');
 
@@ -129,6 +130,9 @@ export function EntryForm({ initial, exercises, weights, onSubmit, onDelete, onM
     return t(exercise.kind === 'weight' ? 'strength.estimate' : 'strength.estimateAdded', { weight: format.weight(kg) });
   };
   const strength = estimate();
+
+  // An entry from Record that is shown by its wording: the numbers below are only a part of it.
+  const wording = exercise.kind === 'text' ? null : (untouchedResult(draft, exercise)?.text ?? null);
 
   const submit = () => {
     const { measures, problems: wrongNumbers } = readDraft(draft, exercise, format.units);
@@ -174,12 +178,18 @@ export function EntryForm({ initial, exercises, weights, onSubmit, onDelete, onM
                   keyboardType="decimal-pad"
                   label={label(field)}
                   onChangeText={(text) => set({ [field]: text })}
-                  remark={optional(field) ? t('entry.optional') : undefined}
+                  remark={isOptional(field, exercise) ? t('entry.optional') : undefined}
                   value={draft[field]}
                 />
               ))}
             </View>
           ))}
+
+        {wording !== null ? (
+          <AppText color="muted" variant="label">
+            {t('entry.wording', { text: wording })}
+          </AppText>
+        ) : null}
 
         {strength ? (
           <AppText color="accent" strong variant="label">

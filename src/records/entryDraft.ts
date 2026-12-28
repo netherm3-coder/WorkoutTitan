@@ -8,11 +8,21 @@ import {
   type Measures,
   type WorkoutEntry,
 } from '@/domain';
-import { formatNumber, joinDuration, parseDecimal, splitDuration, weightField, weightFrom, type Units } from '@/format';
+import { durationFields, formatNumber, joinDuration, parseDecimal, weightField, weightFrom, type Units } from '@/format';
 import type { Language } from '@/i18n';
 
 /** The number fields of the form. Which of them are shown depends on the kind of exercise. */
-export const NUMBER_FIELDS = ['reps', 'load', 'minutes', 'seconds', 'distance', 'segments', 'segmentLength', 'value'] as const;
+export const NUMBER_FIELDS = [
+  'reps',
+  'load',
+  'hours',
+  'minutes',
+  'seconds',
+  'distance',
+  'segments',
+  'segmentLength',
+  'value',
+] as const;
 export type NumberField = (typeof NUMBER_FIELDS)[number];
 
 /** The links a result can carry, as in Record: a video of the attempt and a page with the result. */
@@ -26,18 +36,24 @@ export type Draft = Record<NumberField, string> &
     date: Day;
     words: string;
     note: string;
-    /**
-     * The load as the form was filled with it. Shown in pounds, 82.5 kg reads "181.9"; saved back
-     * untouched it must stay 82.5 kg, not become 181.9 lb = 82.51 kg.
-     */
-    loadAsFilled: { text: string; kg: number } | null;
+    /** The result the form was filled with, when an entry is being edited. */
+    filled: Filled | null;
   };
+
+/**
+ * A result and what the fields said for it. The fields cannot say everything: 82.5 kg reads
+ * "181.9" in pounds, and a result brought over from Record can be words, a run without a
+ * distance or "12+10+8" with a 12 beside it. So what was not touched is saved back as it was.
+ */
+type Filled = { exerciseId: string; typed: Record<ResultField, string>; measures: Measures };
+type ResultField = NumberField | 'words';
 
 export type DraftProblem = EntryProblem | { notANumber: NumberField } | { badLink: LinkField };
 
 const BLANK_FIELDS: Record<NumberField, string> = {
   reps: '',
   load: '',
+  hours: '',
   minutes: '',
   seconds: '',
   distance: '',
@@ -47,53 +63,88 @@ const BLANK_FIELDS: Record<NumberField, string> = {
 };
 
 export function emptyDraft(exerciseId: string, date: Day): Draft {
-  return { ...BLANK_FIELDS, exerciseId, date, words: '', note: '', videoUrl: '', resultUrl: '', loadAsFilled: null };
+  return { ...BLANK_FIELDS, exerciseId, date, words: '', note: '', videoUrl: '', resultUrl: '', filled: null };
+}
+
+/**
+ * Whether a time of this exercise can take hours, as a march of thirty kilometres does, and so
+ * has a field for them. A sprint, a shuttle run and a set have only minutes and seconds.
+ */
+export function takesHours(exercise: Exercise): boolean {
+  return exercise.kind === 'duration' || (exercise.kind === 'distanceTime' && exercise.distanceUnit !== 'm');
 }
 
 /** The fields a kind of exercise is entered with, in the order of the form. */
 export function fieldsOf(exercise: Exercise): readonly NumberField[] {
+  const time: readonly NumberField[] = takesHours(exercise) ? ['hours', 'minutes', 'seconds'] : ['minutes', 'seconds'];
+
   switch (exercise.kind) {
     case 'bodyweight':
-      return ['reps', 'load', 'minutes', 'seconds'];
+      return ['reps', 'load', ...time];
     case 'weight':
       return ['load', 'reps'];
     case 'distanceTime':
-      return ['distance', 'minutes', 'seconds'];
+      return ['distance', ...time];
     case 'shuttle':
-      return ['segments', 'segmentLength', 'minutes', 'seconds'];
+      return ['segments', 'segmentLength', ...time];
     case 'duration':
-      return ['minutes', 'seconds'];
+      return time;
     case 'count':
-      return ['value'];
+      return ['value', ...time];
     case 'text':
       return [];
   }
 }
 
+/** Whether a field may stay empty: a set needs only its reps, a number only itself. */
+export function isOptional(field: NumberField, exercise: Exercise): boolean {
+  if (exercise.kind === 'bodyweight') return field !== 'reps';
+  return exercise.kind === 'count' && field !== 'value';
+}
+
 /** Fills the form with an entry that is about to be edited, weights in the chosen unit. */
 export function draftFrom(entry: WorkoutEntry, exercise: Exercise, language: Language, units: Units): Draft {
   const text = (value: number | null) => (value === null ? '' : formatNumber(value, language));
-  const time = entry.durationMs === null ? null : splitDuration(entry.durationMs);
+  const time = entry.durationMs === null ? null : durationFields(entry.durationMs, takesHours(exercise), text);
+  const isShuttle = exercise.kind === 'shuttle';
   const inKm = exercise.kind === 'distanceTime' && exercise.distanceUnit !== 'm';
-  const load = entry.loadKg === null ? '' : weightField(entry.loadKg, units.weight, language);
 
-  return {
-    exerciseId: entry.exerciseId,
-    date: entry.date,
+  const typed: Record<ResultField, string> = {
     reps: text(entry.reps),
-    load,
-    minutes: time && time.minutes > 0 ? text(time.minutes) : '',
-    seconds: time ? text(time.seconds) : '',
-    distance: exercise.kind === 'shuttle' ? '' : text(entry.distanceM === null ? null : inKm ? entry.distanceM / 1000 : entry.distanceM),
+    load: entry.loadKg === null ? '' : weightField(entry.loadKg, units.weight, language),
+    hours: time?.hours ?? '',
+    minutes: time?.minutes ?? '',
+    seconds: time?.seconds ?? '',
+    distance: isShuttle ? '' : text(entry.distanceM === null ? null : inKm ? entry.distanceM / 1000 : entry.distanceM),
     segments: text(entry.segments),
-    segmentLength: exercise.kind === 'shuttle' ? text(entry.distanceM) : '',
+    segmentLength: isShuttle ? text(entry.distanceM) : '',
     value: text(entry.value),
     words: exercise.kind === 'text' ? (entry.text ?? '') : '',
+  };
+  const { reps, loadKg, durationMs, distanceM, segments, value, text: wording } = entry;
+
+  return {
+    ...typed,
+    exerciseId: entry.exerciseId,
+    date: entry.date,
     note: entry.note,
     videoUrl: entry.videoUrl,
     resultUrl: entry.resultUrl,
-    loadAsFilled: entry.loadKg === null ? null : { text: load, kg: entry.loadKg },
+    filled: {
+      exerciseId: entry.exerciseId,
+      typed,
+      measures: { reps, loadKg, durationMs, distanceM, segments, value, text: wording },
+    },
   };
+}
+
+/** The result the form was filled with, while its fields still say the same. */
+export function untouchedResult(draft: Draft, exercise: Exercise): Measures | null {
+  const { filled } = draft;
+  if (!filled || filled.exerciseId !== exercise.id) return null;
+
+  const fields: readonly ResultField[] = exercise.kind === 'text' ? ['words'] : fieldsOf(exercise);
+  return fields.every((field) => draft[field].trim() === filled.typed[field].trim()) ? filled.measures : null;
 }
 
 /** A web address: http or https, a host with a dot, no spaces. */
@@ -123,8 +174,14 @@ export function readLinks(draft: Draft): { links: Record<LinkField, string>; pro
 /**
  * Turns what was typed into the numbers of a result and says what is wrong with it, if
  * anything. Only the fields that belong to the kind of exercise are read.
+ *
+ * A result nobody touched is kept whatever it is: a note must not cost an old run its place
+ * because it has no distance.
  */
 export function readDraft(draft: Draft, exercise: Exercise, units: Units): { measures: Measures; problems: DraftProblem[] } {
+  const untouched = untouchedResult(draft, exercise);
+  if (untouched) return { measures: untouched, problems: [] };
+
   const shown = fieldsOf(exercise);
   const values: Partial<Record<NumberField, number>> = {};
   const unreadable: DraftProblem[] = [];
@@ -138,7 +195,6 @@ export function readDraft(draft: Draft, exercise: Exercise, units: Units): { mea
     else values[field] = value;
   }
 
-  const has = (field: NumberField) => shown.includes(field);
   const distance =
     exercise.kind === 'shuttle'
       ? values.segmentLength
@@ -148,14 +204,15 @@ export function readDraft(draft: Draft, exercise: Exercise, units: Units): { mea
           ? values.distance
           : values.distance * 1000;
 
-  const untouchedLoad = draft.loadAsFilled !== null && draft.load.trim() === draft.loadAsFilled.text;
-  const loadKg = values.load === undefined ? null : untouchedLoad && draft.loadAsFilled ? draft.loadAsFilled.kg : weightFrom(values.load, units.weight);
+  // The load on its own too: with the reps changed it still is what it was.
+  const loadAsFilled = draft.filled?.typed.load === draft.load.trim() ? draft.filled.measures.loadKg : null;
+  const loadKg = values.load === undefined ? null : (loadAsFilled ?? weightFrom(values.load, units.weight));
 
   const measures: Measures = {
     ...NO_MEASURES,
     reps: values.reps ?? null,
     loadKg,
-    durationMs: has('minutes') ? joinDuration(values.minutes ?? null, values.seconds ?? null) : null,
+    durationMs: joinDuration(values),
     distanceM: distance === undefined ? null : roundMetres(distance),
     segments: values.segments ?? null,
     value: values.value ?? null,

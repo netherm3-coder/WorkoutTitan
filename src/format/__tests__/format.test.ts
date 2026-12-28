@@ -12,6 +12,7 @@ import {
   formatResult,
   formatLength,
   formatWeight,
+  durationFields,
   joinDuration,
   lengthField,
   METRIC,
@@ -69,20 +70,33 @@ describe('formatDuration', () => {
 
 describe('splitting a time for the form and joining it back', () => {
   it.each([
-    [1_470_000, { minutes: 24, seconds: 30 }],
-    [12_500, { minutes: 0, seconds: 12.5 }],
-    [6_330_000, { minutes: 105, seconds: 30 }],
-    [69_870, { minutes: 1, seconds: 9.87 }],
-  ])('goes there and back for %i ms', (durationMs, parts) => {
-    expect(splitDuration(durationMs)).toEqual(parts);
-    expect(joinDuration(parts.minutes, parts.seconds)).toBe(durationMs);
+    [1_470_000, false, { hours: 0, minutes: 24, seconds: 30 }],
+    [12_500, false, { hours: 0, minutes: 0, seconds: 12.5 }],
+    [6_330_000, false, { hours: 0, minutes: 105, seconds: 30 }],
+    [6_330_000, true, { hours: 1, minutes: 45, seconds: 30 }],
+    [8_150_000, true, { hours: 2, minutes: 15, seconds: 50 }],
+    [7_200_000, true, { hours: 2, minutes: 0, seconds: 0 }],
+    [69_870, true, { hours: 0, minutes: 1, seconds: 9.87 }],
+  ])('goes there and back for %i ms, with hours: %s', (durationMs, withHours, parts) => {
+    expect(splitDuration(durationMs, withHours)).toEqual(parts);
+    expect(joinDuration(parts)).toBe(durationMs);
   });
 
-  it('takes minutes alone, seconds alone, and nothing at all', () => {
-    expect(joinDuration(2, null)).toBe(120_000);
-    expect(joinDuration(null, 12.5)).toBe(12_500);
-    expect(joinDuration(null, 75)).toBe(75_000);
-    expect(joinDuration(null, null)).toBeNull();
+  it('takes any part alone, more of it than a clock would show, and nothing at all', () => {
+    expect(joinDuration({ hours: 2 })).toBe(7_200_000);
+    expect(joinDuration({ minutes: 2, seconds: null })).toBe(120_000);
+    expect(joinDuration({ minutes: 90 })).toBe(5_400_000);
+    expect(joinDuration({ minutes: null, seconds: 12.5 })).toBe(12_500);
+    expect(joinDuration({ seconds: 75 })).toBe(75_000);
+    expect(joinDuration({ hours: null, minutes: null, seconds: null })).toBeNull();
+    expect(joinDuration({})).toBeNull();
+  });
+
+  it('leaves empty the fields in front of the first part that counts', () => {
+    expect(durationFields(41_000, true, String)).toEqual({ hours: '', minutes: '', seconds: '41' });
+    expect(durationFields(180_000, true, String)).toEqual({ hours: '', minutes: '3', seconds: '0' });
+    expect(durationFields(7_230_000, true, String)).toEqual({ hours: '2', minutes: '0', seconds: '30' });
+    expect(durationFields(7_230_000, false, String)).toEqual({ hours: '', minutes: '120', seconds: '30' });
   });
 });
 

@@ -72,6 +72,23 @@ describe('goals', () => {
     expect(await listGoals(db)).toEqual(new Map());
   });
 
+  it('for a long run take hours', async () => {
+    const { db, user } = await startApp(`/goal?discipline=${toRouteParam('run@30000')}`, async (database) => {
+      await addEntries(database, [entry(RUN, '2026-01-05', { distanceM: 30_000, durationMs: 9_000_000 })], 1);
+      await setGoal(database, 'run@30000', 8_130_000, 1);
+    });
+
+    expect(screen.getByLabelText('Hours')).toHaveDisplayValue('2');
+    expect(screen.getByLabelText('Minutes')).toHaveDisplayValue('15');
+    expect(screen.getByLabelText('Seconds')).toHaveDisplayValue('30');
+
+    await user.clear(screen.getByLabelText('Seconds'));
+    await user.press(screen.getByRole('button', { name: 'Save goal' }));
+
+    expect(await screen.findByText('Goal: 2:15:00')).toBeOnTheScreen();
+    expect((await listGoals(db)).get('run@30000')).toBe(8_100_000);
+  });
+
   it('open with the current goal filled in, and can be removed', async () => {
     const { db, user } = await startApp('/', async (database) => {
       await run(database);

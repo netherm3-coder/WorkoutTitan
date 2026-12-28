@@ -2,7 +2,7 @@ import { BENCH_PRESS, customExercise, NO_MEASURES, PULLUPS, RUN, SHUTTLE, SPRINT
 
 import { METRIC, US_UNITS } from '@/format';
 
-import { draftFrom, emptyDraft, fieldsOf, readDraft, readLinks, type Draft } from '../entryDraft';
+import { draftFrom, emptyDraft, fieldsOf, isOptional, readDraft, readLinks, untouchedResult, type Draft } from '../entryDraft';
 
 const DAY = '2026-11-12';
 const draft = (exerciseId: string, typed: Partial<Draft>): Draft => ({ ...emptyDraft(exerciseId, DAY), ...typed });
@@ -12,6 +12,7 @@ const PLANK = customExercise({ id: 'custom:plank', name: 'Планка', kind: '
 const SQUATS = customExercise({ id: 'custom:squats', name: 'Присідання', kind: 'count', unit: 'кг' });
 const NOTES = customExercise({ id: 'custom:notes', name: 'Розтяжка', kind: 'text' });
 const SWIM = customExercise({ id: 'custom:swim', name: 'Плавання', kind: 'distanceTime', distanceUnit: 'm' });
+const MARCH = customExercise({ id: 'custom:march', name: 'Марш-кидок', kind: 'distanceTime', distanceUnit: 'km' });
 
 const entry = (exerciseId: string, measures: Partial<Measures>): WorkoutEntry => ({
   ...NO_MEASURES,
@@ -36,7 +37,10 @@ describe('readDraft', () => {
     ['a swim in metres', SWIM, { distance: '400', minutes: '8', seconds: '5' }, m({ distanceM: 400, durationMs: 485_000 })],
     ['a shuttle run', SHUTTLE, { segments: '4', segmentLength: '9', seconds: '9.8' }, m({ segments: 4, distanceM: 9, durationMs: 9800 })],
     ['a time on its own', PLANK, { minutes: '3' }, m({ durationMs: 180_000 })],
+    ['a march with its hours', MARCH, { distance: '30', hours: '2', minutes: '15', seconds: '50' }, m({ distanceM: 30_000, durationMs: 8_150_000 })],
+    ['hours alone', MARCH, { distance: '30', hours: '3' }, m({ distanceM: 30_000, durationMs: 10_800_000 })],
     ['a number', SQUATS, { value: '100' }, m({ value: 100 })],
+    ['a number with the time it took', SQUATS, { value: '50', seconds: '41,2' }, m({ value: 50, durationMs: 41_200 })],
     ['words', NOTES, { words: '  шпагат майже  ' }, m({ text: 'шпагат майже' })],
   ])('reads %s', (_label, exercise, typed, measures) => {
     expect(readDraft(draft(exercise.id, typed), exercise, METRIC)).toEqual({ measures, problems: [] });
@@ -78,14 +82,19 @@ describe('draftFrom', () => {
       [SWIM, { distanceM: 400, durationMs: 485_000 }],
       [SHUTTLE, { segments: 4, distanceM: 9, durationMs: 9870 }],
       [PLANK, { durationMs: 180_000 }],
+      [MARCH, { distanceM: 30_000, durationMs: 8_150_000 }],
       [SQUATS, { value: 100 }],
+      [SQUATS, { value: 50, durationMs: 41_200 }],
       [NOTES, { text: 'шпагат майже' }],
     ];
 
     for (const [exercise, measures] of cases) {
       for (const language of ['uk', 'en'] as const) {
         const filled = draftFrom(entry(exercise.id, measures), exercise, language, METRIC);
-        expect({ id: exercise.id, ...readDraft(filled, exercise, METRIC) }).toEqual({ id: exercise.id, measures: m(measures), problems: [] });
+        // Read both as an entry nobody touched and from the fields alone, as if all were retyped.
+        for (const typed of [filled, { ...filled, filled: null }]) {
+          expect({ id: exercise.id, ...readDraft(typed, exercise, METRIC) }).toEqual({ id: exercise.id, measures: m(measures), problems: [] });
+        }
       }
     }
   });
@@ -103,20 +112,78 @@ describe('draftFrom', () => {
     });
   });
 
-  it('drops the old wording of an imported result once it is edited as numbers', () => {
-    const imported = entry(PULLUPS.id, { reps: 12, text: '12 (вузький хват)' });
-    const filled = draftFrom(imported, PULLUPS, 'uk', METRIC);
+});
+
+describe('editing an entry brought over from Record', () => {
+  it.each<[string, typeof PULLUPS, Partial<Measures>]>([
+    ['numbers with more in the text', PULLUPS, { reps: 12, text: '12+10+8' }],
+    ['words where numbers are expected', PULLUPS, { text: 'багато' }],
+    ['a run without a distance', RUN, { durationMs: 1_500_000 }],
+    ['a set of zero', PULLUPS, { reps: 0 }],
+    ['a lift in words', BENCH_PRESS, { text: 'пробував 100' }],
+    ['a number longer than the field shows', SQUATS, { value: 100.12345 }],
+  ])('keeps %s while only the note changes', (_, exercise, measures) => {
+    const filled = draftFrom(entry(exercise.id, measures), exercise, 'uk', METRIC);
+
+    expect(readDraft({ ...filled, note: 'інша нотатка', date: '2026-11-01' }, exercise, METRIC)).toEqual({
+      measures: m(measures),
+      problems: [],
+    });
+  });
+
+  it('drops the old wording once the numbers change, and takes it back when they change back', () => {
+    const filled = draftFrom(entry(PULLUPS.id, { reps: 12, text: '12+10+8' }), PULLUPS, 'uk', METRIC);
 
     expect(filled.words).toBe('');
-    expect(readDraft(filled, PULLUPS, METRIC).measures.text).toBeNull();
+    expect(readDraft({ ...filled, reps: '30' }, PULLUPS, METRIC).measures).toEqual(m({ reps: 30 }));
+    expect(readDraft({ ...filled, reps: ' 12 ' }, PULLUPS, METRIC).measures).toEqual(m({ reps: 12, text: '12+10+8' }));
+  });
+
+  it('asks for a whole result once any of it is touched or it moves to another exercise', () => {
+    const run = draftFrom(entry(RUN.id, { durationMs: 1_500_000 }), RUN, 'uk', METRIC);
+    const words = draftFrom(entry(PULLUPS.id, { text: 'багато' }), PULLUPS, 'uk', METRIC);
+
+    expect(readDraft({ ...run, minutes: '26' }, RUN, METRIC).problems).toEqual(['distanceRequired']);
+    expect(readDraft({ ...words, load: '5' }, PULLUPS, METRIC).problems).toEqual(['repsRequired']);
+    expect(readDraft({ ...run, exerciseId: PLANK.id }, PLANK, METRIC)).toEqual({ measures: m({ durationMs: 1_500_000 }), problems: [] });
+    expect(untouchedResult(run, PLANK)).toBeNull();
+  });
+
+  it('keeps the time of a number, which the form shows beside it', () => {
+    const filled = draftFrom(entry(SQUATS.id, { value: 50, durationMs: 41_200 }), SQUATS, 'uk', METRIC);
+
+    expect(filled).toMatchObject({ value: '50', minutes: '', seconds: '41,2' });
+    expect(readDraft({ ...filled, value: '55' }, SQUATS, METRIC).measures).toEqual(m({ value: 55, durationMs: 41_200 }));
+  });
+
+  it('has nothing to keep in a new entry', () => {
+    expect(untouchedResult(emptyDraft(PULLUPS.id, DAY), PULLUPS)).toBeNull();
   });
 });
 
 describe('fieldsOf', () => {
   it('asks each kind of exercise only for what it needs', () => {
     expect(fieldsOf(PULLUPS)).toEqual(['reps', 'load', 'minutes', 'seconds']);
-    expect(fieldsOf(RUN)).toEqual(['distance', 'minutes', 'seconds']);
+    expect(fieldsOf(RUN)).toEqual(['distance', 'hours', 'minutes', 'seconds']);
+    expect(fieldsOf(SQUATS)).toEqual(['value', 'minutes', 'seconds']);
     expect(fieldsOf(NOTES)).toEqual([]);
+  });
+
+  it('asks for hours only where a time can take them', () => {
+    const asks = [PULLUPS, BENCH_PRESS, RUN, SPRINT, SHUTTLE, PLANK, SQUATS, NOTES, SWIM, MARCH].filter((exercise) =>
+      fieldsOf(exercise).includes('hours'),
+    );
+
+    expect(asks).toEqual([RUN, PLANK, MARCH]);
+  });
+
+  it('says which fields may stay empty', () => {
+    const optional = (exercise: typeof PULLUPS) => fieldsOf(exercise).filter((field) => isOptional(field, exercise));
+
+    expect(optional(PULLUPS)).toEqual(['load', 'minutes', 'seconds']);
+    expect(optional(SQUATS)).toEqual(['minutes', 'seconds']);
+    expect(optional(RUN)).toEqual([]);
+    expect(optional(BENCH_PRESS)).toEqual([]);
   });
 });
 
@@ -164,11 +231,7 @@ describe('a load in pounds', () => {
     expect(readDraft({ ...filled, load: '' }, PULLUPS, US_UNITS).measures.loadKg).toBeNull();
   });
 
-  it('has nothing to keep in a new entry', () => {
-    expect(emptyDraft(PULLUPS.id, DAY).loadAsFilled).toBeNull();
-  });
 });
-
 
 describe('readLinks', () => {
   it.each([

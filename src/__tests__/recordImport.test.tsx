@@ -259,6 +259,25 @@ describe('bringing the full file of Record over', () => {
     expect(await loadProfile(db)).toMatchObject({ heightCm: 181, smokeFreeSince: '2024-08-24' });
   });
 
+  it('shows the height it brought on the body screen that was already open', async () => {
+    choose(recordEverything(), 'kimnata-rekordiv-2026-12-28.json');
+    const { db, user } = await startApp('/body');
+    expect(screen.getByLabelText('Height, cm')).toHaveDisplayValue('');
+
+    await user.press(screen.getByRole('tab', { name: 'Settings' }));
+    await user.press(await screen.findByRole('link', { name: 'Bring over from Record' }));
+    await user.press(await screen.findByRole('button', { name: 'Choose a file' }));
+    await user.press(await screen.findByRole('button', { name: 'Bring it over' }));
+    await screen.findByText('Done. Entries added: 19. On the phone now: 19');
+    await user.press(screen.getByRole('button', { name: 'Back' }));
+    await user.press(await screen.findByRole('tab', { name: 'Body' }));
+
+    expect(await screen.findByLabelText('Height, cm')).toHaveDisplayValue('181');
+    // Saving the untouched field must not lose it, as it did when the field was still empty.
+    await user.press(screen.getByRole('button', { name: 'Save height' }));
+    expect(await loadProfile(db)).toMatchObject({ heightCm: 181 });
+  });
+
   it('brings the body and the goals even when the table brought every result before', async () => {
     choose(recordTable());
     const { db, user } = await startApp('/record-import');

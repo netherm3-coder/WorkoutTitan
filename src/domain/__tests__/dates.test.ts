@@ -1,4 +1,4 @@
-import { addDays, dayOf, daysBetween, isDay, monthOf } from '../dates';
+import { addDays, addMonths, calendarPage, dayOf, daysBetween, isDay, monthOf, weekdayOf } from '../dates';
 
 describe('isDay', () => {
   it.each(['2026-11-12', '2024-02-29', '1999-12-31'])('accepts %s', (value) => {
@@ -70,5 +70,55 @@ describe('dayOf', () => {
   it('sorts as text in calendar order', () => {
     const days = [dayOf(new Date(2026, 9, 2)), dayOf(new Date(2026, 1, 11)), dayOf(new Date(2025, 11, 31))];
     expect([...days].sort()).toEqual(['2025-12-31', '2026-02-11', '2026-10-02']);
+  });
+});
+
+describe('addMonths', () => {
+  it('crosses years both ways', () => {
+    expect(addMonths('2026-12', 1)).toBe('2027-01');
+    expect(addMonths('2026-01', -1)).toBe('2025-12');
+    expect(addMonths('2026-11', -12)).toBe('2025-11');
+    expect(addMonths('2026-05', -29)).toBe('2023-12');
+    expect(addMonths('2026-05', 0)).toBe('2026-05');
+  });
+});
+
+describe('weekdayOf', () => {
+  it('counts from Monday', () => {
+    expect(weekdayOf('2026-12-28')).toBe(0);
+    expect(weekdayOf('2027-01-03')).toBe(6);
+    expect(weekdayOf('1970-01-01')).toBe(3);
+    expect(weekdayOf('1969-12-28')).toBe(6);
+  });
+
+  it('agrees with the calendar of the system for years on end', () => {
+    for (let day = '1999-12-27', count = 0; count < 12_000; day = addDays(day, 1), count += 1) {
+      const sundayFirst = new Date(`${day}T00:00:00Z`).getUTCDay();
+      if (weekdayOf(day) !== (sundayFirst + 6) % 7) throw new Error(`${day} is wrong`);
+    }
+  });
+});
+
+describe('calendarPage', () => {
+  it('has whole weeks from Monday, with nothing outside the month', () => {
+    expect(calendarPage('2026-12')).toEqual([
+      [null, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'],
+      ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'],
+      ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20'],
+      ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27'],
+      ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', null, null, null],
+    ]);
+  });
+
+  it.each([
+    ['a February of exactly four weeks', '2027-02', 4, 28],
+    ['a leap February', '2024-02', 5, 29],
+    ['a month over six weeks', '2026-08', 6, 31],
+  ])('holds %s', (_, month, weeks, days) => {
+    const page = calendarPage(month);
+
+    expect(page).toHaveLength(weeks);
+    expect(page.every((week) => week.length === 7)).toBe(true);
+    expect(page.flat().filter(Boolean)).toHaveLength(days);
   });
 });

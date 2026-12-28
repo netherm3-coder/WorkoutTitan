@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { useChosenDay } from '@/calendar';
 import { AppText, Button, Card, DayStepper, EmptyState, Screen } from '@/components';
-import { dayOf, photoDays } from '@/domain';
+import { photoDays } from '@/domain';
 import { useFormat } from '@/format';
 import { toRouteParam } from '@/navigation';
 import { MAX_PICKED, PhotoThumb, usePhotos } from '@/photos';
@@ -24,8 +25,7 @@ export default function PhotosScreen() {
   const format = useFormat();
   const { photos, addFromGallery } = usePhotos();
 
-  const today = dayOf(new Date());
-  const [day, setDay] = useState(today);
+  const { today, day, chooseDay } = useChosenDay();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [limit, setLimit] = useState(PAGE);
@@ -50,7 +50,7 @@ export default function PhotosScreen() {
   return (
     <Screen backLabel={t('common.back')} onBack={goBack} subtitle={t('photos.subtitle')} title={t('photos.title')}>
       <Card>
-        <DayStepper day={day} onChange={setDay} today={today} />
+        <DayStepper day={day} onChange={chooseDay} today={today} />
         <Button disabled={busy} label={t('photos.add')} onPress={() => void add()} />
         <AppText color="muted" variant="label">
           {t('photos.addHint', { max: MAX_PICKED })}

@@ -40,6 +40,32 @@ export function monthOf(day: Day): string {
   return day.slice(0, 7);
 }
 
+/** The month so many months after the given one, or before it. Both are `YYYY-MM`. */
+export function addMonths(month: string, count: number): string {
+  const [year = 0, number = 1] = month.split('-').map(Number);
+  const months = year * 12 + (number - 1) + count;
+  return `${String(Math.floor(months / 12)).padStart(4, '0')}-${String((((months % 12) + 12) % 12) + 1).padStart(2, '0')}`;
+}
+
+/** Which day of the week a day is: 0 for Monday, 6 for Sunday. */
+export function weekdayOf(day: Day): number {
+  // 1 January 1970 was a Thursday.
+  return (((epochDays(day) + 3) % 7) + 7) % 7;
+}
+
+/**
+ * The days of a month (`YYYY-MM`) as a calendar page: weeks from Monday to Sunday, with `null`
+ * where a week reaches into another month.
+ */
+export function calendarPage(month: string): (Day | null)[][] {
+  const first = `${month}-01`;
+  const cells: (Day | null)[] = Array.from({ length: weekdayOf(first) }, () => null);
+  for (let day = first; monthOf(day) === month; day = addDays(day, 1)) cells.push(day);
+  while (cells.length % 7 !== 0) cells.push(null);
+
+  return Array.from({ length: cells.length / 7 }, (_, week) => cells.slice(week * 7, week * 7 + 7));
+}
+
 /** The calendar day a moment falls on, in the phone's own time zone. */
 export function dayOf(moment: Date): Day {
   const year = moment.getFullYear();

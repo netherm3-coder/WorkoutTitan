@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { useToday } from '@/calendar';
 import { AppText, Button, Card } from '@/components';
-import { dayOf } from '@/domain';
 import { useFormat } from '@/format';
 import { toRouteParam } from '@/navigation';
 import { spacing } from '@/theme';
@@ -23,7 +23,7 @@ export function PhotosCard() {
   const { photos } = usePhotos();
   const [width, setWidth] = useState(0);
 
-  const today = dayOf(new Date());
+  const today = useToday();
   const size = width > 0 ? Math.floor((width - spacing.sm * (LATEST - 1)) / LATEST) : 0;
 
   return (

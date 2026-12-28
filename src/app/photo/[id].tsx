@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, View } from 'react-native';
 
+import { useToday } from '@/calendar';
 import { AppText, Button, Card, Screen } from '@/components';
-import { dayOf } from '@/domain';
 import { useFormat } from '@/format';
 import { fromRouteParam } from '@/navigation';
 import { photoUri, usePhotos } from '@/photos';
@@ -17,6 +17,7 @@ export default function PhotoScreen() {
   const format = useFormat();
   const id = fromRouteParam(useLocalSearchParams<{ id: string }>().id);
   const { photos, remove } = usePhotos();
+  const today = useToday();
 
   // Kept from the first look, so that the screen does not lose its photo while it closes after a delete.
   const [photo] = useState(() => photos.find((item) => item.id === id));
@@ -24,7 +25,7 @@ export default function PhotoScreen() {
   const [failed, setFailed] = useState(false);
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/photos'));
-  const day = photo ? format.day(photo.date, dayOf(new Date())) : '';
+  const day = photo ? format.day(photo.date, today) : '';
 
   const deleteIt = async () => {
     if (!photo) return;

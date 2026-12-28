@@ -3,9 +3,10 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useChosenDay } from '@/calendar';
 import { BodyMapCard, WeightTrendCard } from '@/charts';
 import { AppText, Button, Card, DayStepper, Icon, Screen, TextField } from '@/components';
-import { bmiOf, dayOf } from '@/domain';
+import { bmiOf } from '@/domain';
 import { decimalsOf, lengthFrom, parseDecimal, roundTo, useFormat, weightFrom, weightIn } from '@/format';
 import { PhotosCard } from '@/photos';
 import { useBodyParts, useRecords } from '@/records';
@@ -16,16 +17,15 @@ const RECENT = 7;
 /** How many more each press of "show older" adds, as Record loaded them. */
 const OLDER = 30;
 
-
 export default function BodyScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const format = useFormat();
-  const { history, measurements, profile, saveBodyWeight, deleteBodyWeight, saveProfile } = useRecords();
+  const { history, measurements, profile, saveBodyWeight, deleteBodyWeight } = useRecords();
   const { parts, nameOf } = useBodyParts();
 
-  const today = dayOf(new Date());
-  const [day, setDay] = useState(today);
+  // This screen stays open behind the other tabs for days.
+  const { today, day, chooseDay } = useChosenDay();
   const [weight, setWeight] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [listed, setListed] = useState(RECENT);
@@ -103,7 +103,7 @@ export default function BodyScreen() {
       </Card>
 
       <Card>
-        <DayStepper day={day} onChange={setDay} today={today} />
+        <DayStepper day={day} onChange={chooseDay} today={today} />
         <TextField
           keyboardType="decimal-pad"
           label={t('body.weightField', { unit: format.weightUnit })}
@@ -163,13 +163,8 @@ export default function BodyScreen() {
         </Card>
       ) : null}
 
-      {/* Filled again in the new unit when the unit changes. */}
-      <HeightCard
-        key={format.units.length}
-        heightCm={profile.heightCm}
-        onSave={(heightCm) => attempt(saveProfile({ heightCm }))}
-        onInvalid={() => setProblem(t('body.invalidHeight'))}
-      />
+      {/* What was typed in one unit means nothing in the other. */}
+      <HeightCard key={format.units.length} heightCm={profile.heightCm} />
 
       <Card>
         <AppText variant="heading">{t('body.measurements')}</AppText>
@@ -198,34 +193,38 @@ export default function BodyScreen() {
   );
 }
 
-type HeightCardProps = {
-  heightCm: number | null;
-  onSave: (heightCm: number | null) => Promise<void> | void;
-  onInvalid: () => void;
-};
-
-/** Height in the chosen unit. Saved back untouched, it keeps the exact value it was filled with. */
-function HeightCard({ heightCm, onSave, onInvalid }: HeightCardProps) {
+/**
+ * Height in the chosen unit. The field shows what is stored until something else is typed, also
+ * when a backup or Record's file has just brought it; untouched, it is not saved again, so the
+ * exact value stays.
+ */
+function HeightCard({ heightCm }: { heightCm: number | null }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const [filled, setFilled] = useState(() => (heightCm === null ? null : { text: format.lengthField(heightCm), cm: heightCm }));
-  const [height, setHeight] = useState(filled?.text ?? '');
+  const { saveProfile } = useRecords();
+  const stored = heightCm === null ? '' : format.lengthField(heightCm);
+  const [typed, setTyped] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
 
   const submit = () => {
-    const typed = height.trim();
-    if (typed === '') {
-      setFilled(null);
-      void onSave(null);
+    setProblem(null);
+    const text = (typed ?? stored).trim();
+    if (text === stored) {
+      setTyped(null);
       return;
     }
-    const value = parseDecimal(typed);
-    if (value === null || value <= 0) {
-      onInvalid();
+    const value = text === '' ? null : parseDecimal(text);
+    if (text !== '' && (value === null || value <= 0)) {
+      setProblem(t('body.invalidHeight'));
       return;
     }
-    const cm = filled && typed === filled.text ? filled.cm : lengthFrom(value, format.units.length);
-    setFilled({ text: typed, cm });
-    void onSave(cm);
+    saveProfile({ heightCm: value === null ? null : lengthFrom(value, format.units.length) }).then(
+      () => setTyped(null),
+      (error: unknown) => {
+        console.warn('Could not save the height', error);
+        setProblem(t('body.saveFailed'));
+      },
+    );
   };
 
   return (
@@ -233,10 +232,15 @@ function HeightCard({ heightCm, onSave, onInvalid }: HeightCardProps) {
       <TextField
         keyboardType="decimal-pad"
         label={t('body.heightField', { unit: format.lengthUnit })}
-        onChangeText={setHeight}
-        value={height}
+        onChangeText={setTyped}
+        value={typed ?? stored}
       />
       <Button label={t('body.saveHeight')} onPress={submit} variant="accent" />
+      {problem ? (
+        <AppText accessibilityLiveRegion="polite" accessibilityRole="alert" color="danger">
+          {problem}
+        </AppText>
+      ) : null}
     </Card>
   );
 }

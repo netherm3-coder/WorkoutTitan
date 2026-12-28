@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useToday } from '@/calendar';
 import { AppText, Button, Card, Chip, DayStepper, TextField } from '@/components';
 import {
-  dayOf,
   entryOneRepMaxKg,
   oneRepMaxWorthShowing,
   RM_REPS_CAP,
@@ -67,7 +67,7 @@ export function EntryForm({ initial, exercises, weights, onSubmit, onDelete, onM
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const today = dayOf(new Date());
+  const today = useToday();
   const exercise = exercises.find((item) => item.id === draft.exerciseId) ?? exercises[0];
   if (!exercise) return null;
 

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
-import { dayOf, elapsedSince, evaluateAchievements, type AchievementState } from '@/domain';
+import { useToday } from '@/calendar';
+import { elapsedSince, evaluateAchievements, type AchievementState } from '@/domain';
 
 import { useRecords } from './RecordsProvider';
 
@@ -14,7 +15,7 @@ export type Achievements = {
 export function useAchievements(): Achievements {
   const { history, profile } = useRecords();
 
-  const today = dayOf(new Date());
+  const today = useToday();
   const soberDays = profile.soberSince ? elapsedSince(profile.soberSince, today).totalDays : null;
 
   return useMemo(() => ({ states: evaluateAchievements(history, { soberDays }), soberDays }), [history, soberDays]);

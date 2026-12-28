@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useToday } from '@/calendar';
 import { AppText, Button, Card, DayStepper, Screen, TextField } from '@/components';
-import { dayOf, type BodyMeasurement, type Day } from '@/domain';
+import type { BodyMeasurement, Day } from '@/domain';
 import { lengthFrom, parseDecimal, useFormat } from '@/format';
 import { useBodyParts, useRecords, type PartChoice } from '@/records';
 import { spacing } from '@/theme';
@@ -40,7 +41,9 @@ export default function MeasurementsScreen() {
     return typed;
   };
 
-  const today = dayOf(new Date());
+  const today = useToday();
+  // The day the form was opened on. If it stays open past midnight, what is typed still belongs
+  // to that day, and the label then says so.
   const [day, setDay] = useState(today);
   const [typed, setTyped] = useState(() => typedFor(today, measurements));
   const [problem, setProblem] = useState<string | null>(null);

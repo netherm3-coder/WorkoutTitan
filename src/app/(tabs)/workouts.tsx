@@ -4,10 +4,10 @@ import { useMemo, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
+import { useToday } from '@/calendar';
 import { ProgressCard } from '@/charts';
 import { AppText, Button, Card, EmptyState, Screen } from '@/components';
 import {
-  dayOf,
   disciplineKey,
   entryOneRepMaxKg,
   journalDisciplines,
@@ -36,7 +36,7 @@ export default function WorkoutsScreen() {
   const [limit, setLimit] = useState(PAGE);
   const [chosen, setChosen] = useState<string | null>(null);
 
-  const today = dayOf(new Date());
+  const today = useToday();
   const bests = useMemo(() => personalBestIds(history), [history]);
   const progress = useMemo(() => progressSeries(history), [history]);
   const disciplines = useMemo(() => journalDisciplines(history), [history]);

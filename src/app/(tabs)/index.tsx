@@ -4,12 +4,12 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useToday } from '@/calendar';
 import { AppText, Button, Card, EmptyState, ProgressBar, Screen } from '@/components';
 import { CampScene, NewItemsNotice, useWardrobe } from '@/cosmetics';
 import {
   buildPedestal,
   daysStanding,
-  dayOf,
   elapsedSince,
   goalProgress,
   lifetimeTotals,
@@ -31,7 +31,7 @@ export default function HomeScreen() {
   const { history, exercises, goals, profile } = useRecords();
   const { shown } = useWardrobe();
 
-  const today = dayOf(new Date());
+  const today = useToday();
   const totals = useMemo(() => lifetimeTotals(history), [history]);
   const status = useMemo(() => sportStatus(history, today), [history, today]);
 

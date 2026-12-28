@@ -25,11 +25,17 @@ export function formatDay(day: Day, today: Day, t: TFunction): string {
   if (day === today) return t('dates.today');
   if (day === addDays(today, -1)) return t('dates.yesterday');
 
-  const [year = '', month = '1', date = '1'] = day.split('-');
-  const monthKey = MONTHS[Number(month) - 1] ?? MONTHS[0];
-  const withoutYear = `${Number(date)} ${t(monthKey)}`;
+  return day.slice(0, 4) === today.slice(0, 4) ? withoutYear(day, t) : formatFullDay(day, t);
+}
 
-  return year === today.slice(0, 4) ? withoutYear : `${withoutYear} ${year}`;
+/** A day with its year, whatever day it is now: "12 November 2026". */
+export function formatFullDay(day: Day, t: TFunction): string {
+  return `${withoutYear(day, t)} ${day.slice(0, 4)}`;
+}
+
+function withoutYear(day: Day, t: TFunction): string {
+  const monthKey = MONTHS[Number(day.slice(5, 7)) - 1] ?? MONTHS[0];
+  return `${Number(day.slice(8))} ${t(monthKey)}`;
 }
 
 /** A stretch of time in words: "3 years 9 months 22 days". Parts that are zero are left out. */

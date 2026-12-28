@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
+import { useToday } from '@/calendar';
 import { AppText, Card } from '@/components';
-import { daysBetween, dayOf, type WeightRecord } from '@/domain';
+import { daysBetween, type WeightRecord } from '@/domain';
 import { formatNumber, useFormat, weightIn } from '@/format';
 import { useLanguage } from '@/i18n';
 
@@ -17,12 +18,11 @@ export function WeightTrendCard({ weights }: WeightTrendCardProps) {
   const { t } = useTranslation();
   const { language } = useLanguage();
   const format = useFormat();
+  const today = useToday();
 
   const first = weights[0];
   const last = weights[weights.length - 1];
   if (!first || !last || weights.length < 2) return null;
-
-  const today = dayOf(new Date());
 
   return (
     <Card>

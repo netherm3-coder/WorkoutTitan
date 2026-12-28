@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { useToday } from '@/calendar';
 import { AppText, Card, Chip } from '@/components';
-import { daysBetween, dayOf, isTimed, type JournalDiscipline, type ProgressSeries } from '@/domain';
+import { daysBetween, isTimed, type JournalDiscipline, type ProgressSeries } from '@/domain';
 import { formatDuration, formatNumber, useFormat, weightIn } from '@/format';
 import { useLanguage } from '@/i18n';
 import { spacing } from '@/theme';
@@ -75,13 +76,13 @@ function Progress({ chosen, series }: Pick<ProgressCardProps, 'chosen' | 'series
   const { t } = useTranslation();
   const { language } = useLanguage();
   const format = useFormat();
+  const today = useToday();
 
   if (chosen === null) return <AppText color="muted">{t('progress.pick')}</AppText>;
 
   const current = series.find((item) => item.discipline === chosen);
   if (!current) return <AppText color="muted">{t('progress.noChart')}</AppText>;
 
-  const today = dayOf(new Date());
   const name = (item: ProgressSeries) => format.discipline(item.exercise, item.latest);
   const kilograms = current.metric === 'addedLoad' || current.exercise.kind === 'weight';
   const timed = current.metric === 'headline' && isTimed(current.exercise);

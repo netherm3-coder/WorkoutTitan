@@ -7,7 +7,7 @@ import { useLanguage } from '@/i18n';
 import { formatLength, formatWeight, lengthField, weightField } from './amounts';
 import { formatDay, formatElapsed } from './dates';
 import { formatNumber } from './numbers';
-import { disciplineName, exerciseKind, exerciseName, formatGoal, formatResult } from './results';
+import { courseName, disciplineName, exerciseKind, exerciseName, formatGoal, formatResult } from './results';
 import { useUnits } from './UnitsProvider';
 
 /** The formatting functions bound to the current language and units, for use in screens. */
@@ -25,6 +25,8 @@ export function useFormat() {
       kind: (exercise: Exercise) => exerciseKind(exercise, t),
       discipline: (exercise: Exercise, measures: Pick<Measures, 'distanceM' | 'segments'>) =>
         disciplineName(exercise, measures, t, language),
+      /** "5 км", "4×9 м": what a run is run over. */
+      course: (exercise: Exercise, course: Pick<Measures, 'distanceM' | 'segments'>) => courseName(exercise, course, t, language),
       result: (measures: Measures, exercise: Exercise) => formatResult(measures, exercise, t, language, units),
       goal: (goal: number, exercise: Exercise) => formatGoal(goal, exercise, t, language, units),
       elapsed: (elapsed: Elapsed) => formatElapsed(elapsed, t),

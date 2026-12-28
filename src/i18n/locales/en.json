@@ -55,6 +55,7 @@
     "distanceM": "Distance, m",
     "segments": "Segments",
     "segmentLength": "Segment length, m",
+    "courses": "Usual distances",
     "value": "Result",
     "valueIn": "Result, {{unit}}",
     "words": "Result in words",
@@ -79,7 +80,13 @@
       "notANumber": "\"{{field}}\" has to be a number.",
       "badLink": "\"{{field}}\" has to be a web address."
     },
-    "ownExercises": "Your exercises"
+    "ownExercises": "Your exercises",
+    "saved": {
+      "record": "New record!",
+      "first": "First result",
+      "goal": "Goal reached: {{goal}}",
+      "plain": "Logged"
+    }
   },
   "goal": {
     "title": "Goal",

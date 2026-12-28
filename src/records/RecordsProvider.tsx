@@ -40,6 +40,7 @@ import {
 } from '@/db';
 import {
   BUILT_IN_EXERCISES,
+  newsOf,
   type BodyMeasurement,
   type Day,
   type Exercise,
@@ -47,6 +48,7 @@ import {
   type Look,
   type Measures,
   type OwnBodyPart,
+  type ResultNews,
   type WeightRecord,
   type WorkoutEntry,
 } from '@/domain';
@@ -68,7 +70,8 @@ export type Records = {
   look: Look;
   /** The entry deleted last, while it can still be brought back. */
   lastDeleted: WorkoutEntry | null;
-  addEntry(entry: NewEntry): Promise<void>;
+  /** Adds a result and says what it changed: a new record, a goal reached. */
+  addEntry(entry: NewEntry): Promise<ResultNews>;
   updateEntry(entry: WorkoutEntry): Promise<void>;
   deleteEntry(id: string): Promise<void>;
   /** Brings back the entry deleted last. */
@@ -278,9 +281,11 @@ export function RecordsProvider({ children, renderFailure }: RecordsProviderProp
       },
       async addEntry(entry) {
         const now = Date.now();
-        await insertEntry(db, { ...entry, id: newId(now), createdAt: now }, now);
+        const added: WorkoutEntry = { ...entry, id: newId(now), createdAt: now };
+        await insertEntry(db, added, now);
         setLastDeleted(null);
         await reload();
+        return newsOf(added, history, goals);
       },
       async updateEntry(entry) {
         await replaceEntry(db, entry, Date.now());

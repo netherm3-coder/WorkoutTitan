@@ -102,12 +102,26 @@ export function isOptional(field: NumberField, exercise: Exercise): boolean {
   return exercise.kind === 'count' && field !== 'value';
 }
 
+/**
+ * The fields that say what a run is over. Kilometres are written down to the centimetre they are
+ * kept to: a marathon that read "42,2" would become another distance once its time was corrected.
+ */
+export function courseFields(
+  { distanceM, segments }: Pick<Measures, 'distanceM' | 'segments'>,
+  exercise: Exercise,
+  language: Language,
+): Pick<Record<NumberField, string>, 'distance' | 'segments' | 'segmentLength'> {
+  const text = (value: number | null) => (value === null ? '' : formatNumber(value, language, 5));
+  if (exercise.kind === 'shuttle') return { distance: '', segments: text(segments), segmentLength: text(distanceM) };
+
+  const inKm = exercise.kind === 'distanceTime' && exercise.distanceUnit !== 'm';
+  return { distance: text(distanceM !== null && inKm ? distanceM / 1000 : distanceM), segments: text(segments), segmentLength: '' };
+}
+
 /** Fills the form with an entry that is about to be edited, weights in the chosen unit. */
 export function draftFrom(entry: WorkoutEntry, exercise: Exercise, language: Language, units: Units): Draft {
   const text = (value: number | null) => (value === null ? '' : formatNumber(value, language));
   const time = entry.durationMs === null ? null : durationFields(entry.durationMs, takesHours(exercise), text);
-  const isShuttle = exercise.kind === 'shuttle';
-  const inKm = exercise.kind === 'distanceTime' && exercise.distanceUnit !== 'm';
 
   const typed: Record<ResultField, string> = {
     reps: text(entry.reps),
@@ -115,9 +129,7 @@ export function draftFrom(entry: WorkoutEntry, exercise: Exercise, language: Lan
     hours: time?.hours ?? '',
     minutes: time?.minutes ?? '',
     seconds: time?.seconds ?? '',
-    distance: isShuttle ? '' : text(entry.distanceM === null ? null : inKm ? entry.distanceM / 1000 : entry.distanceM),
-    segments: text(entry.segments),
-    segmentLength: isShuttle ? text(entry.distanceM) : '',
+    ...courseFields(entry, exercise, language),
     value: text(entry.value),
     words: exercise.kind === 'text' ? (entry.text ?? '') : '',
   };

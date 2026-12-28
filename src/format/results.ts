@@ -38,6 +38,27 @@ export function exerciseKind(exercise: Exercise, t: TFunction): string {
 }
 
 /**
+ * What a run is run over: "5 km", "100 m", "4×9 m". `null` where there is nothing of the kind.
+ * Kilometres go down to the metre, or a marathon of 42.195 km would read as one of 42.2.
+ */
+export function courseName(
+  exercise: Exercise,
+  { distanceM, segments }: Pick<Measures, 'distanceM' | 'segments'>,
+  t: TFunction,
+  language: Language,
+): string | null {
+  if (exercise.kind === 'distanceTime' && distanceM !== null) {
+    return exercise.distanceUnit === 'm'
+      ? `${formatNumber(distanceM, language)} ${t('units.m')}`
+      : `${formatNumber(distanceM / 1000, language, 3)} ${t('units.km')}`;
+  }
+  if (exercise.kind === 'shuttle' && distanceM !== null && segments !== null) {
+    return `${formatNumber(segments, language)}×${formatNumber(distanceM, language)} ${t('units.m')}`;
+  }
+  return null;
+}
+
+/**
  * What a discipline is called: the exercise with its distance or shuttle scheme, such as
  * "Run 5 km" or "Shuttle run 4×9 m".
  */
@@ -48,17 +69,8 @@ export function disciplineName(
   language: Language,
 ): string {
   const name = exerciseName(exercise, t);
-  const { distanceM, segments } = measures;
-
-  if (exercise.kind === 'distanceTime' && distanceM !== null) {
-    return exercise.distanceUnit === 'm'
-      ? `${name} ${formatNumber(distanceM, language)} ${t('units.m')}`
-      : `${name} ${formatNumber(distanceM / 1000, language)} ${t('units.km')}`;
-  }
-  if (exercise.kind === 'shuttle' && distanceM !== null && segments !== null) {
-    return `${name} ${formatNumber(segments, language)}×${formatNumber(distanceM, language)} ${t('units.m')}`;
-  }
-  return name;
+  const course = courseName(exercise, measures, t, language);
+  return course === null ? name : `${name} ${course}`;
 }
 
 /** Nothing to show: the numbers this kind of exercise needs are missing. */

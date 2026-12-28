@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable } from 'react-native';
 
 import { useToday } from '@/calendar';
-import { AppText, Button, Card, DayStepper, Screen, TextField } from '@/components';
+import { AppText, Button, Card, DayStepper, FieldRow, Screen, TextField } from '@/components';
 import type { BodyMeasurement, Day } from '@/domain';
 import { lengthFrom, parseDecimal, useFormat } from '@/format';
 import { useBodyParts, useRecords, type PartChoice } from '@/records';
@@ -90,7 +90,8 @@ export default function MeasurementsScreen() {
           {`${t(`body.measureIn.${format.units.length}`)} ${t('body.measureHint')}`}
         </AppText>
         {rowsOf(parts).map((row) => (
-          <View key={row.map((part) => part.id).join()} style={styles.row}>
+          // A lone field keeps the width of its column.
+          <FieldRow columns={2} key={row.map((part) => part.id).join()}>
             {row.map((part) => (
               <TextField
                 key={part.id}
@@ -100,9 +101,7 @@ export default function MeasurementsScreen() {
                 value={typed[part.id] ?? ''}
               />
             ))}
-            {/* A lone field keeps the width of its column. */}
-            {row.length === 1 ? <View style={styles.spacer} /> : null}
-          </View>
+          </FieldRow>
         ))}
         {problem ? (
           <AppText accessibilityLiveRegion="polite" accessibilityRole="alert" color="danger">
@@ -120,13 +119,3 @@ export default function MeasurementsScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  spacer: {
-    flex: 1,
-  },
-});

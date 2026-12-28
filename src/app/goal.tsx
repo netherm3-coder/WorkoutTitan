@@ -1,14 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
 
-import { AppText, Button, Card, Screen, TextField } from '@/components';
+import { AppText, Button, Card, FieldRow, Screen, TextField } from '@/components';
 import { buildPedestal, isTimed, isValidGoal } from '@/domain';
 import { durationFields, joinDuration, parseDecimal, useFormat, weightFrom } from '@/format';
 import { fromRouteParam } from '@/navigation';
 import { takesHours, useRecords } from '@/records';
-import { spacing } from '@/theme';
 
 /** What is typed: a time in its parts, or a number of anything else. */
 type Field = 'number' | 'hours' | 'minutes' | 'seconds';
@@ -98,7 +96,7 @@ export default function GoalScreen() {
       </Card>
 
       <Card>
-        <View style={styles.row}>
+        <FieldRow>
           {fields.map((field) => (
             <TextField
               key={field}
@@ -108,7 +106,7 @@ export default function GoalScreen() {
               value={typed[field]}
             />
           ))}
-        </View>
+        </FieldRow>
         {problem ? (
           <AppText accessibilityLiveRegion="polite" accessibilityRole="alert" color="danger">
             {problem}
@@ -121,10 +119,3 @@ export default function GoalScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-});

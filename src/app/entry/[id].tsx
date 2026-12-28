@@ -27,6 +27,7 @@ export default function EditEntryScreen() {
     <Screen backLabel={t('common.back')} onBack={goBack} title={t('entry.editTitle')}>
       {entry && exercise ? (
         <EntryForm
+          entries={history.entries}
           exercises={exercises}
           weights={history.weights}
           onManageExercises={() => router.push('/exercises')}

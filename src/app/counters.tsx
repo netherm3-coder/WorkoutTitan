@@ -1,12 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
 
-import { AppText, Button, Card, Screen, TextField } from '@/components';
+import { AppText, Button, Card, FieldRow, Screen, TextField } from '@/components';
 import { dayOf, isDay, type Day } from '@/domain';
 import { useRecords } from '@/records';
-import { spacing } from '@/theme';
 
 type Field = 'trainingSince' | 'soberSince' | 'smokeFreeSince';
 type Typed = { day: string; month: string; year: string };
@@ -68,7 +66,7 @@ export default function CountersScreen() {
           {hint}
         </AppText>
       ) : null}
-      <View accessibilityLabel={title} style={styles.row}>
+      <FieldRow accessibilityLabel={title}>
         {(['day', 'month', 'year'] as const).map((part) => (
           <TextField
             accessibilityLabel={`${title}: ${t(`counters.${part}`)}`}
@@ -79,7 +77,7 @@ export default function CountersScreen() {
             value={typed[field][part]}
           />
         ))}
-      </View>
+      </FieldRow>
       {problem?.field === field ? (
         <AppText accessibilityLiveRegion="polite" accessibilityRole="alert" color="danger">
           {problem.text}
@@ -105,10 +103,3 @@ export default function CountersScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-});

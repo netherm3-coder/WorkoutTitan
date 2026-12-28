@@ -3,19 +3,23 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useToday } from '@/calendar';
-import { AppText, Button, Card, Chip, DayStepper, TextField } from '@/components';
+import { AppText, Button, Card, Chip, DayStepper, FieldRow, TextField } from '@/components';
 import {
+  coursesToOffer,
   entryOneRepMaxKg,
   oneRepMaxWorthShowing,
   RM_REPS_CAP,
   type Exercise,
   type Measures,
   type WeightRecord,
+  type WorkoutEntry,
 } from '@/domain';
 import { useFormat } from '@/format';
+import { useLanguage } from '@/i18n';
 import { spacing } from '@/theme';
 
 import {
+  courseFields,
   fieldsOf,
   isOptional,
   LINK_FIELDS,
@@ -39,6 +43,8 @@ export type EntryFormProps = {
   initial: Draft;
   /** The exercises to choose from. */
   exercises: readonly Exercise[];
+  /** The results so far, for the distances to offer. */
+  entries: readonly WorkoutEntry[];
   /** Weigh-ins, for the one-rep max of a set against body weight. */
   weights: readonly WeightRecord[];
   onSubmit: (result: EntryFormResult) => Promise<void>;
@@ -58,8 +64,9 @@ const ROWS: readonly (readonly NumberField[])[] = [
 ];
 
 /** The form for a result: which exercise, which day, and the numbers that kind of exercise needs. */
-export function EntryForm({ initial, exercises, weights, onSubmit, onDelete, onManageExercises }: EntryFormProps) {
+export function EntryForm({ initial, exercises, entries, weights, onSubmit, onDelete, onManageExercises }: EntryFormProps) {
   const { t } = useTranslation();
+  const { language } = useLanguage();
   const format = useFormat();
 
   const [draft, setDraft] = useState(initial);
@@ -131,6 +138,16 @@ export function EntryForm({ initial, exercises, weights, onSubmit, onDelete, onM
   };
   const strength = estimate();
 
+  // The distances and schemes run most often, to fill in with one press.
+  const courses = coursesToOffer(entries, exercise).map((course) => {
+    const fields = courseFields(course, exercise, language);
+    const chosen =
+      exercise.kind === 'shuttle'
+        ? draft.segments.trim() === fields.segments && draft.segmentLength.trim() === fields.segmentLength
+        : draft.distance.trim() === fields.distance;
+    return { name: format.course(exercise, course) ?? '', fields, chosen };
+  });
+
   // An entry from Record that is shown by its wording: the numbers below are only a part of it.
   const wording = exercise.kind === 'text' ? null : (untouchedResult(draft, exercise)?.text ?? null);
 
@@ -168,10 +185,18 @@ export function EntryForm({ initial, exercises, weights, onSubmit, onDelete, onM
       <Card>
         <DayStepper day={draft.date} onChange={(date) => set({ date })} today={today} />
 
+        {courses.length > 0 ? (
+          <View accessibilityLabel={t('entry.courses')} accessibilityRole="radiogroup" style={styles.chips}>
+            {courses.map(({ name, fields, chosen }) => (
+              <Chip key={name} label={name} onPress={() => set(fields)} selected={chosen} />
+            ))}
+          </View>
+        ) : null}
+
         {ROWS.map((row) => row.filter((field) => shown.includes(field)))
           .filter((row) => row.length > 0)
           .map((row) => (
-            <View key={row.join()} style={styles.row}>
+            <FieldRow key={row.join()}>
               {row.map((field) => (
                 <TextField
                   key={field}
@@ -182,7 +207,7 @@ export function EntryForm({ initial, exercises, weights, onSubmit, onDelete, onM
                   value={draft[field]}
                 />
               ))}
-            </View>
+            </FieldRow>
           ))}
 
         {wording !== null ? (
@@ -246,9 +271,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
-  },
-  row: {
-    flexDirection: 'row',
-    gap: spacing.md,
   },
 });

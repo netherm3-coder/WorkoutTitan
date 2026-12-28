@@ -3,7 +3,7 @@ import { getLocales } from 'expo-localization';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { Linking } from 'react-native';
 
-import { addEntries, listEntries, saveBodyWeight, type Connection } from '@/db';
+import { addEntries, listEntries, saveBodyWeight, setGoal, type Connection } from '@/db';
 import { openTestDatabase } from '@/db/__tests__/testDatabase';
 import { openRecordDatabase } from '@/db/open';
 import { addDays, dayOf, PULLUPS, RUN } from '@/domain';
@@ -104,7 +104,7 @@ describe('logging a result', () => {
     await user.type(screen.getByLabelText('Seconds'), '7');
     await user.press(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByRole('button', { name: 'Run 42.2 km, 3:58:07, Personal best' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Run 42.195 km, 3:58:07, Personal best' })).toBeOnTheScreen();
     expect(await listEntries(db)).toMatchObject([{ distanceM: 42_195, durationMs: ((3 * 60 + 58) * 60 + 7) * 1000 }]);
   });
 
@@ -164,6 +164,104 @@ describe('logging a result', () => {
 
     expect(await screen.findByText('"Result link" has to be a web address.')).toBeOnTheScreen();
     expect(await listEntries(db)).toEqual([]);
+  });
+});
+
+describe('what is said once a result is saved', () => {
+  const logPullups = async (user: Awaited<ReturnType<typeof startApp>>['user'], reps: string) => {
+    await user.press(screen.getByRole('button', { name: 'Log a result' }));
+    await user.type(await screen.findByLabelText('Reps'), reps);
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+  };
+
+  it('is that it is a first, a record, a goal reached, or simply that it is logged', async () => {
+    const { user } = await startApp('/', (db) => setGoal(db, 'pullups', 20, 1));
+
+    await logPullups(user, '15');
+    expect(await screen.findByRole('alert', { name: 'First result. Pull-ups: 15.' })).toBeOnTheScreen();
+
+    await logPullups(user, '12');
+    expect(await screen.findByRole('alert', { name: 'Logged. Pull-ups: 12.' })).toBeOnTheScreen();
+
+    await logPullups(user, '18');
+    expect(await screen.findByRole('alert', { name: 'New record! Pull-ups: 18.' })).toBeOnTheScreen();
+
+    await logPullups(user, '21');
+    expect(await screen.findByRole('alert', { name: 'New record! Pull-ups: 21. Goal reached: 20.' })).toBeOnTheScreen();
+  });
+
+  it('is the goal alone when the record still stands', async () => {
+    const { user } = await startApp('/', async (db) => {
+      await addEntries(db, [entry(PULLUPS, '2026-01-05', { reps: 10, loadKg: 40 })], 1);
+      await setGoal(db, 'pullups', 16, 1);
+    });
+
+    await logPullups(user, '16');
+
+    expect(await screen.findByRole('alert', { name: 'Goal reached: 16. Pull-ups: 16.' })).toBeOnTheScreen();
+  });
+
+  it('goes away at a touch', async () => {
+    const { user } = await startApp('/');
+    await logPullups(user, '15');
+
+    await user.press(await screen.findByRole('alert', { name: /^First result/ }));
+
+    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+  });
+});
+
+describe('the distances a run is logged for', () => {
+  it('are filled in with one press, exactly', async () => {
+    const { db, user } = await startApp('/entry/new', (database) =>
+      addEntries(
+        database,
+        [
+          entry(RUN, '2026-01-05', { distanceM: 42_195, durationMs: 14_400_000 }),
+          entry(RUN, '2026-01-06', { distanceM: 5000, durationMs: 1_500_000 }),
+        ],
+        1,
+      ),
+    );
+    const usual = within(screen.getByLabelText('Usual distances'));
+    expect(usual.getAllByRole('radio').map((chip) => chip.props.accessibilityLabel)).toEqual(['5 km', '42.195 km']);
+
+    await user.press(usual.getByRole('radio', { name: '42.195 km' }));
+    expect(screen.getByLabelText('Distance, km')).toHaveDisplayValue('42.195');
+    expect(usual.getByRole('radio', { name: '42.195 km' })).toBeChecked();
+    expect(usual.getByRole('radio', { name: '5 km' })).not.toBeChecked();
+    await user.type(screen.getByLabelText('Hours'), '3');
+    await user.type(screen.getByLabelText('Minutes'), '55');
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert', { name: 'New record! Run 42.195 km: 3:55:00.' })).toBeOnTheScreen();
+    expect((await listEntries(db)).at(-1)).toMatchObject({ distanceM: 42_195 });
+  });
+
+  it('are the usual ones before the first run, schemes for a shuttle run, and none for a set', async () => {
+    const { user } = await startApp('/entry/new');
+    expect(screen.queryByLabelText('Usual distances')).not.toBeOnTheScreen();
+
+    await user.press(screen.getByRole('radio', { name: 'Shuttle run' }));
+    await user.press(screen.getByRole('radio', { name: '4×9 m' }));
+
+    expect(screen.getByLabelText('Segments')).toHaveDisplayValue('4');
+    expect(screen.getByLabelText('Segment length, m')).toHaveDisplayValue('9');
+    expect(screen.getByRole('radio', { name: '10×10 m' })).not.toBeChecked();
+  });
+
+  it('stay the same when only the time of a marathon is corrected', async () => {
+    const { db, user } = await startApp('/workouts', (database) =>
+      addEntries(database, [entry(RUN, '2026-01-05', { distanceM: 42_195, durationMs: 14_400_000 })], 1),
+    );
+
+    await user.press(screen.getByRole('button', { name: 'Run 42.195 km, 4:00:00, Personal best' }));
+    await user.clear(await screen.findByLabelText('Seconds'));
+    await user.type(screen.getByLabelText('Seconds'), '30');
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('button', { name: 'Run 42.195 km, 4:00:30, Personal best' })).toBeOnTheScreen();
+    expect(await listEntries(db)).toMatchObject([{ distanceM: 42_195, durationMs: 14_430_000 }]);
   });
 });
 

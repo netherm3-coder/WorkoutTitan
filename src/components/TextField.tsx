@@ -10,7 +10,7 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColo
   remark?: string;
 };
 
-/** A labelled input in the colours of the surface it sits on. */
+/** A labelled input in the colours of the surface it sits on. Several go side by side in a `FieldRow`. */
 export function TextField({ label, remark, ...rest }: TextFieldProps) {
   const { theme } = useTheme();
   const foreground = useForeground();
@@ -38,7 +38,6 @@ export function TextField({ label, remark, ...rest }: TextFieldProps) {
 
 const styles = StyleSheet.create({
   field: {
-    flex: 1,
     gap: spacing.xs,
   },
   input: {

@@ -6,7 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { StartupError } from '@/components';
+import { StartupError, ToastProvider } from '@/components';
 import { loadSeenItems, NewItemsProvider } from '@/cosmetics';
 import { DatabaseProvider, DatabaseTooNewError, useOpenDatabase } from '@/db';
 import { defaultUnits, UnitsProvider } from '@/format';
@@ -81,7 +81,9 @@ export default function RootLayout() {
                 <NewItemsProvider initialSeen={seenItems}>
                   <PhotosProvider>
                     <Ready />
-                    <RootStack />
+                    <ToastProvider>
+                      <RootStack />
+                    </ToastProvider>
                   </PhotosProvider>
                 </NewItemsProvider>
               </RecordsProvider>

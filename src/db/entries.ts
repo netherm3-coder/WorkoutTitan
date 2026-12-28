@@ -87,6 +87,12 @@ export async function listEntries(db: Database): Promise<WorkoutEntry[]> {
   return rows.map(toEntry);
 }
 
+/** Every entry there has ever been, deleted ones included: what the phone has seen before. */
+export async function listEveryEntry(db: Database): Promise<WorkoutEntry[]> {
+  const rows = await db.getAllAsync<EntryRow>(`SELECT ${COLUMNS.join(', ')} FROM entries`, []);
+  return rows.map(toEntry);
+}
+
 /** One entry by its id; `null` if there is none or it was deleted. */
 export async function getEntry(db: Database, id: string): Promise<WorkoutEntry | null> {
   const row = await db.getFirstAsync<EntryRow>(

@@ -1,13 +1,11 @@
 import * as DocumentPicker from 'expo-document-picker';
 
-import type { PickedFile } from './files';
+import { gatherText, PIECE_BYTES, type PickedFile, type TakePiece } from './pieces';
 
 /*
  * The browser version of files.ts, for the web preview: a file leaves as a download and comes
  * back through the browser's own file dialog.
  */
-
-export type { PickedFile };
 
 export async function shareTextFile(name: string, text: string, mimeType: string): Promise<void> {
   const url = URL.createObjectURL(new Blob([text], { type: mimeType }));
@@ -20,10 +18,19 @@ export async function shareTextFile(name: string, text: string, mimeType: string
   URL.revokeObjectURL(url);
 }
 
-export async function pickTextFile(): Promise<PickedFile | null> {
+export async function pickInPieces(take: TakePiece, onProgress?: (share: number) => void): Promise<string | null> {
   const result = await DocumentPicker.getDocumentAsync({ type: '*/*', multiple: false });
   const asset = result.assets?.[0];
-  if (result.canceled || !asset?.file) return null;
+  const file = asset?.file;
+  if (result.canceled || !file) return null;
 
-  return { name: asset.name, text: await asset.file.text() };
+  for (let read = 0; read < file.size; read += PIECE_BYTES) {
+    if (!take(new Uint8Array(await file.slice(read, read + PIECE_BYTES).arrayBuffer()))) break;
+    onProgress?.(Math.min(1, (read + PIECE_BYTES) / file.size));
+  }
+  return asset.name;
+}
+
+export function pickTextFile(): Promise<PickedFile | null> {
+  return gatherText(pickInPieces);
 }

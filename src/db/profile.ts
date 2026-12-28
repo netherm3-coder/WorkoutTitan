@@ -12,11 +12,13 @@ export type Profile = {
   heightCm: number | null;
   /** The day training started, for the experience counter. */
   trainingSince: Day | null;
-  /** The first sober day. `null` means the sobriety counter is not used. */
+  /** The first day without alcohol. `null` means the counter is not used. */
   soberSince: Day | null;
+  /** The first day without smoking. `null` means the counter is not used. */
+  smokeFreeSince: Day | null;
 };
 
-export const EMPTY_PROFILE: Profile = { heightCm: null, trainingSince: null, soberSince: null };
+export const EMPTY_PROFILE: Profile = { heightCm: null, trainingSince: null, soberSince: null, smokeFreeSince: null };
 
 const day = (value: unknown): Day | null => (isDay(value) ? value : null);
 
@@ -25,6 +27,7 @@ const READ: { [Key in keyof Profile]: (value: unknown) => Profile[Key] } = {
   heightCm: (value) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null),
   trainingSince: day,
   soberSince: day,
+  smokeFreeSince: day,
 };
 
 const isField = (key: string): key is keyof Profile => Object.prototype.hasOwnProperty.call(READ, key);

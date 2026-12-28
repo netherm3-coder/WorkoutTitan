@@ -31,7 +31,7 @@ const sample = (): BackupData => ({
   ],
   bodyParts: [{ id: 'own:calf', name: 'Литка ліва' }],
   goals: [{ discipline: 'pullups', target: 20 }],
-  profile: { heightCm: 181, trainingSince: '2021-09-01', soberSince: null },
+  profile: { heightCm: 181, trainingSince: '2021-09-01', soberSince: null, smokeFreeSince: '2025-02-01' },
   look: { ...DEFAULT_LOOK, armour: 'red', hat: 'beanie' },
 });
 
@@ -75,7 +75,7 @@ describe('a backup file', () => {
       bodyMeasurements: [],
       bodyParts: [],
       goals: [],
-      profile: { heightCm: null, trainingSince: null, soberSince: null },
+      profile: { heightCm: null, trainingSince: null, soberSince: null, smokeFreeSince: null },
       look: DEFAULT_LOOK,
     };
     const backup = buildBackup(empty, WHEN, null);
@@ -102,6 +102,13 @@ describe('a file that is not a backup', () => {
     ['with a version that is not one', '{"format":"record-backup","version":0}'],
   ])('is told apart when it is %s', (_, text) => {
     expect(readBackup(text)).toEqual({ ok: false, problem: 'notBackup' });
+  });
+
+  it.each([
+    ['whole', '{"format":"records-room-export","version":1,"collections":{},"complete":true}'],
+    ['in part, when it is too big to be read whole', '{"format":"records-room-export","version":1,"collections":{"work'],
+  ])("is sent to its own screen when it is the web app Record's file, %s", (_, text) => {
+    expect(readBackup(text)).toEqual({ ok: false, problem: 'recordExport' });
   });
 
   it('is refused when a newer app made it', () => {
@@ -141,6 +148,7 @@ describe('a damaged backup', () => {
     ['a goal of zero', (file) => (file.goals[0].target = 0), 'goals[0].target'],
     ['a height that is not a number', (file) => (file.profile.heightCm = 'tall'), 'profile.heightCm'],
     ['a counter that starts on no day', (file) => (file.profile.soberSince = 'never'), 'profile.soberSince'],
+    ['a second counter that starts on no day', (file) => (file.profile.smokeFreeSince = '2026-13-01'), 'profile.smokeFreeSince'],
   ])('is refused whole for %s', (_, change, where) => {
     expect(damagedAt(tampered(change))).toBe(where);
   });
@@ -163,9 +171,20 @@ describe('a backup with something left out or extra', () => {
         bodyMeasurements: [],
         bodyParts: [],
         goals: [],
-        profile: { heightCm: null, trainingSince: null, soberSince: null },
+        profile: { heightCm: null, trainingSince: null, soberSince: null, smokeFreeSince: null },
         look: DEFAULT_LOOK,
       },
+    });
+  });
+
+  it('reads a file made before there was a second counter', () => {
+    const reading = readBackup(tampered((file) => delete (file.profile as Partial<typeof file.profile>).smokeFreeSince));
+
+    expect(reading.ok && reading.backup.profile).toEqual({
+      heightCm: 181,
+      trainingSince: '2021-09-01',
+      soberSince: null,
+      smokeFreeSince: null,
     });
   });
 

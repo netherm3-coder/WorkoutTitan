@@ -24,6 +24,7 @@ export * from './strength';
 export * from './totals';
 export {
   convertLegacyWorkouts,
+  legacyDiscipline,
   type Conversion,
   type ConversionIssue,
   type ConvertedEntry,

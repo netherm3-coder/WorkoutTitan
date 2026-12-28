@@ -5,6 +5,7 @@ import {
   BENCH_PRESS,
   customExercise,
   DIPS,
+  disciplineKey,
   PULLUPS,
   PUSHUPS,
   roundMetres,
@@ -84,6 +85,11 @@ export type Conversion = {
 export type ConvertOptions = {
   /** Makes an id for a document that has none. */
   newId: () => string;
+  /**
+   * What the own exercises made by an earlier conversion measure, by their ids. The results of
+   * such an exercise are read the same way again, even if most of them look different by now.
+   */
+  kinds?: ReadonlyMap<string, ExerciseKind>;
 };
 
 /** Old shuttle runs carried no scheme; Record labelled them "10×10м (старі)". */
@@ -150,7 +156,7 @@ export function convertLegacyWorkouts(workouts: readonly LegacyWorkout[], option
     }
   }
 
-  const customExercises = settleCustomExercises(pending.map((item) => item.reading).filter(isCustom));
+  const customExercises = settleCustomExercises(pending.map((item) => item.reading).filter(isCustom), options.kinds);
 
   const entries = pending.map(({ workout, raw, reading }): ConvertedEntry => {
     const resolved = isCustom(reading) ? fitToExercise(reading, raw, customExercises) : reading;
@@ -347,6 +353,47 @@ function readCustom(exerciseName: string, count: string, raw: string): CustomRea
   return { ...base, kind: 'text', measures: { ...NO_MEASURES, text: raw } };
 }
 
+/**
+ * The discipline that Record kept a goal under the given name for. A run, a sprint and a shuttle
+ * run have their distance in the name there, and so has an exercise of one's own that is a
+ * distance against the clock.
+ *
+ * `custom` are the own exercises the conversion of the results came up with. `null` for a name
+ * that belongs to none of them: a goal for something never done has no record to stand by.
+ */
+export function legacyDiscipline(name: string, custom: readonly Exercise[]): { exercise: Exercise; discipline: string } | null {
+  const clean = normalise(name);
+  const of = (exercise: Exercise, distanceM: number | null = null, segments: number | null = null) => ({
+    exercise,
+    discipline: disciplineKey(exercise, { distanceM, segments }),
+  });
+
+  const classic = CLASSICS.get(name.trim());
+  if (classic) return of(classic);
+  if (clean.toLowerCase() === BENCH_PRESS_NAME) return of(BENCH_PRESS);
+
+  for (const [pattern, exercise, takeDistance] of [
+    [RUN_NAME, RUN, takeKilometres],
+    [SPRINT_NAME, SPRINT, takeMetres],
+  ] as const) {
+    if (!pattern.test(clean)) continue;
+    const distance = takeDistance(clean);
+    return distance && of(exercise, roundMetres(distance.value));
+  }
+  if (SHUTTLE_NAME.test(clean)) {
+    const scheme = takeShuttleScheme(clean);
+    return scheme && of(SHUTTLE, roundMetres(scheme.value.segmentM), scheme.value.segments);
+  }
+
+  const own = (ownName: string) => custom.find((exercise) => exercise.id === customId(ownName));
+  const distance = trailingDistance(name);
+  const race = distance ? own(distance.baseName) : undefined;
+  if (distance && race?.kind === 'distanceTime') return of(race, roundMetres(distance.distanceM));
+
+  const exercise = own(name);
+  return exercise ? of(exercise) : null;
+}
+
 function customId(name: string): string {
   return `custom:${name.trim().toLowerCase().replace(/\s+/g, '-')}`;
 }
@@ -369,9 +416,9 @@ export function isHoldName(name: string): boolean {
 
 /**
  * An exercise has one kind, but in Record the same name could be logged in different shapes.
- * Each custom exercise takes the kind most of its entries have.
+ * Each custom exercise takes the kind most of its entries have, unless it is already known.
  */
-function settleCustomExercises(readings: readonly CustomReading[]): Map<string, Exercise> {
+function settleCustomExercises(readings: readonly CustomReading[], known?: ReadonlyMap<string, ExerciseKind>): Map<string, Exercise> {
   const groups = new Map<string, CustomReading[]>();
   for (const reading of readings) {
     const id = customId(reading.name);
@@ -380,7 +427,7 @@ function settleCustomExercises(readings: readonly CustomReading[]): Map<string, 
 
   const exercises = new Map<string, Exercise>();
   for (const [id, group] of groups) {
-    const kind = settleKind(group);
+    const kind = known?.get(id) ?? settleKind(group);
     const ofKind = group.filter((reading) => reading.kind === kind);
     const units = ofKind.map((reading) => reading.unit).filter((unit): unit is string => unit !== null);
 

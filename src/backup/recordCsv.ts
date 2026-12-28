@@ -1,17 +1,21 @@
 import type { LegacyWorkout } from '@/domain';
 
 /*
- * Reads the file Record's "Експорт рекордів" button writes. Record builds it like this:
+ * Reads the table Record's "Експорт рекордів" saves: a CSV with a byte order mark in front, every
+ * value in quotes, a doubled quote for a quote inside.
  *
- *     "Дата,Вправа,Результат\n" + rows of `"${date}","${exercise}","${count}"\n`
+ *     "Дата","Дисципліна","Результат","Доп. вага","Час","Нотатка"
+ *     "2026-03-01","Підтягування","12 (+20 кг)","","","легко"
  *
- * with a byte order mark in front. Three things follow from that:
+ * Until December 2026 the journal had a second button, "Завантажити резервну копію (CSV)", whose
+ * table had three columns and no escaping at all: a result like `5 (2")` came out as
+ * `"5 (2")"`. The reader takes both.
  *
- * - The file has the date, the name of the exercise and the result as text. It has no notes,
- *   no links, no time of day and no body weight: those cannot be brought over from it.
- * - Record does not escape quotes, so a result like `5 (2")` comes out as `"5 (2")"`. The
- *   reader takes a quote as the end of a value only when a separator or the end of the line
- *   follows it.
+ * - The table has no links, no time of day and no body weight: those come only in the full file
+ *   (recordExport.ts). "Доп. вага" and "Час" have always been empty: Record writes the extra
+ *   weight and the time into the result itself.
+ * - It holds only the results Record had loaded by then: the latest fifty, unless older ones
+ *   were asked for in the journal.
  * - Rows have no ids. Each gets one made from its own text (see `rowId`), so bringing the same
  *   file in twice adds nothing the second time.
  *
@@ -19,18 +23,25 @@ import type { LegacyWorkout } from '@/domain';
  * read as well.
  */
 
-const HEADER = ['дата', 'вправа', 'результат'];
+const NEW_HEADER = ['дата', 'дисципліна', 'результат', 'доп. вага', 'час', 'нотатка'];
+const OLD_HEADER = ['дата', 'вправа', 'результат'];
 
 export type RecordCsv = {
   workouts: (LegacyWorkout & { id: string })[];
-  /** Lines that are not three values, by their number in the file, with their text. */
+  /** Lines with too few or too many values, by their number in the file, with their text. */
   unreadable: { line: number; text: string }[];
 };
 
 export type RecordCsvReading = ({ ok: true } & RecordCsv) | { ok: false; problem: 'notRecordCsv' };
 
-/** Splits one line into values. `"` ends a quoted value only before a separator or the end. */
-function splitLine(line: string, separator: string): string[] {
+/**
+ * Splits one line into values. Inside a quoted value a doubled quote is one quote.
+ *
+ * The old table escaped nothing, so there a quote ends the value only before a separator or the
+ * end of the line, and `""` in such a place is a quote of the value and then its end: `"5 (2")"`.
+ * In the new table the same two characters are an escaped quote with the value going on.
+ */
+function splitLine(line: string, separator: string, escaped: boolean): string[] {
   const values: string[] = [];
   let position = 0;
 
@@ -48,13 +59,11 @@ function splitLine(line: string, separator: string): string[] {
             position += 1;
             break;
           }
-          if (next === '"' && closes(position + 2)) {
-            // Record's own writing of a value that ends with a quote: `"5 (2")"`.
+          if (!escaped && next === '"' && closes(position + 2)) {
             value += '"';
             position += 2;
             break;
           }
-          // A doubled quote is one quote, the way a spreadsheet writes it.
           if (next === '"') position += 1;
         }
         value += char;
@@ -74,11 +83,12 @@ function splitLine(line: string, separator: string): string[] {
   return values;
 }
 
-/** The separator the header was written with, or `null` if this is not Record's header. */
-function separatorOf(header: string): string | null {
+/** The separator of the table and how many columns it has, or `null` if this is not Record's header. */
+function shapeOf(header: string): { separator: string; columns: number } | null {
   for (const separator of [',', ';', '\t']) {
-    const names = splitLine(header, separator).map((name) => name.toLowerCase());
-    if (names.length === HEADER.length && names.every((name, index) => name === HEADER[index])) return separator;
+    const names = splitLine(header, separator, true).map((name) => name.toLowerCase());
+    const found = [NEW_HEADER, OLD_HEADER].find((known) => known.length === names.length && known.every((name, index) => name === names[index]));
+    if (found) return { separator, columns: found.length };
   }
   return null;
 }
@@ -94,9 +104,10 @@ function rowId(date: string, exercise: string, count: string, occurrence: number
 export function readRecordCsv(text: string): RecordCsvReading {
   const lines = text.replace(/^﻿/, '').split(/\r\n|\n|\r/);
   const headerAt = lines.findIndex((line) => line.trim() !== '');
-  const separator = headerAt === -1 ? null : separatorOf(lines[headerAt]?.trim() ?? '');
-  if (separator === null) return { ok: false, problem: 'notRecordCsv' };
+  const shape = headerAt === -1 ? null : shapeOf(lines[headerAt]?.trim() ?? '');
+  if (shape === null) return { ok: false, problem: 'notRecordCsv' };
 
+  const escaped = shape.columns === NEW_HEADER.length;
   const workouts: RecordCsv['workouts'] = [];
   const unreadable: RecordCsv['unreadable'] = [];
   const seen = new Map<string, number>();
@@ -104,9 +115,9 @@ export function readRecordCsv(text: string): RecordCsvReading {
   lines.forEach((line, index) => {
     if (index <= headerAt || line.trim() === '') return;
 
-    const values = splitLine(line.trim(), separator);
+    const values = splitLine(line.trim(), shape.separator, escaped);
     const [date = '', exercise = '', count = ''] = values;
-    if (values.length !== 3) {
+    if (values.length !== shape.columns) {
       unreadable.push({ line: index + 1, text: line });
       return;
     }
@@ -114,13 +125,22 @@ export function readRecordCsv(text: string): RecordCsvReading {
     const key = `${date}|${exercise}|${count}`;
     const occurrence = (seen.get(key) ?? 0) + 1;
     seen.set(key, occurrence);
-    workouts.push({ id: rowId(date, exercise, count, occurrence), date, exercise, count });
+    workouts.push({ id: rowId(date, exercise, count, occurrence), date, exercise, count, note: values[5] ?? '' });
   });
 
   return { ok: true, workouts, unreadable };
 }
 
-/** Writes the file the way Record does. For tests and for nothing else. */
-export function writeRecordCsv(workouts: readonly Pick<LegacyWorkout, 'date' | 'exercise' | 'count'>[]): string {
-  return `﻿Дата,Вправа,Результат\n${workouts.map((w) => `"${w.date}","${w.exercise}","${w.count}"\n`).join('')}`;
+type Written = Pick<LegacyWorkout, 'date' | 'exercise' | 'count' | 'note'>;
+
+/** Writes the table the way Record does. For tests and for nothing else. */
+export function writeRecordCsv(workouts: readonly Written[]): string {
+  const header = ['Дата', 'Дисципліна', 'Результат', 'Доп. вага', 'Час', 'Нотатка'];
+  const rows = workouts.map((w) => [w.date, w.exercise, w.count, '', '', (w.note ?? '').replace(/[\r\n]+/g, ' ')]);
+  return `\uFEFF${[header, ...rows].map((row) => row.map((value) => `"${value.replace(/"/g, '""')}"`).join(',')).join('\n')}`;
+}
+
+/** The table of three columns Record's journal saved until December 2026, quotes not escaped. */
+export function writeOldRecordCsv(workouts: readonly Written[]): string {
+  return `\uFEFFДата,Вправа,Результат\n${workouts.map((w) => `"${w.date}","${w.exercise}","${w.count}"\n`).join('')}`;
 }

@@ -74,7 +74,7 @@ describe('the look of the camp', () => {
     await saveLook(db, { tent: 'blue' }, 2);
     await write('lookalike', '"red"');
 
-    expect(await loadProfile(db)).toEqual({ heightCm: 181, trainingSince: null, soberSince: null });
+    expect(await loadProfile(db)).toMatchObject({ heightCm: 181, trainingSince: null, soberSince: null });
     expect(await loadLook(db)).toEqual({ ...DEFAULT_LOOK, tent: 'blue' });
   });
 });

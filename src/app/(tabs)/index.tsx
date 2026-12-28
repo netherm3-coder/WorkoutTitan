@@ -92,12 +92,13 @@ export default function HomeScreen() {
 
       <Button label={t('journal.add')} onPress={() => router.push('/entry/new')} />
 
-      {profile.trainingSince || profile.soberSince ? (
+      {profile.trainingSince || profile.soberSince || profile.smokeFreeSince ? (
         <Card>
           {(
             [
               [t('counters.training'), profile.trainingSince],
               [t('counters.sober'), profile.soberSince],
+              [t('counters.smokeFree'), profile.smokeFreeSince],
             ] as const
           ).map(([label, since]) =>
             since ? (

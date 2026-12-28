@@ -1,6 +1,6 @@
-import { entryProblems, NO_MEASURES } from '../../entry';
-import { exerciseLookup } from '../../exercises';
-import { convertLegacyWorkouts, isHoldName, type LegacyWorkout } from '../convert';
+import { entryProblems, holdsResult, NO_MEASURES } from '../../entry';
+import { disciplineKey, exerciseLookup, type ExerciseKind } from '../../exercises';
+import { convertLegacyWorkouts, isHoldName, legacyDiscipline, type LegacyWorkout } from '../convert';
 
 const DATE = '2026-03-14';
 
@@ -537,5 +537,115 @@ describe('a whole export', () => {
       ['Присідання', 'count'],
       ['Розтяжка', 'text'],
     ]);
+  });
+});
+
+describe('results of every shape under every kind of name', () => {
+  const NAMES = [
+    'Підтягування',
+    'Бруси',
+    'Жим лежачи',
+    'Біг',
+    'Біг 5 км',
+    'Біг по сходах',
+    'Спринт',
+    'Спринт 100 м',
+    'Човниковий біг',
+    'Човниковий біг 4×9м',
+    'Планка',
+    'Марш-кидок 30 км',
+    'Плавання',
+    'Розтяжка',
+  ];
+  const TEXTS = [
+    '0',
+    '12',
+    '-5',
+    '12+10+8',
+    '12 (+20 кг)',
+    '12 (+20 кг) (0:41)',
+    '50 (0:41.2)',
+    '100 кг',
+    '0:00',
+    '25:00',
+    '2:15:50',
+    '24:30 (5 км)',
+    '24:30 (3 км) у дощ',
+    '5 км (25:00)',
+    '13.5 с (100 м)',
+    '10х10 м (24.5 с)',
+    'багато',
+    'пробував 100',
+    '???',
+  ];
+
+  it('always give an entry that holds a result, so that a backup of it can be read back', () => {
+    for (const exercise of NAMES) {
+      // Alone, where the text decides the kind of the exercise, and all together, where most do.
+      const batches = [TEXTS, ...TEXTS.map((text) => [text])];
+      for (const batch of batches) {
+        const { entries, exercises, skipped } = convert(batch.map((count) => ({ exercise, count })));
+        const lookup = exerciseLookup(exercises);
+
+        expect(skipped).toEqual([]);
+        for (const { entry, source } of entries) {
+          const made = lookup(entry.exerciseId);
+          expect({ source, holds: made !== undefined && holdsResult(entry, made) }).toEqual({ source, holds: true });
+        }
+      }
+    }
+  });
+});
+
+describe('an own exercise the phone already has', () => {
+  const kinds = new Map<string, ExerciseKind>([['custom:плавання', 'count']]);
+  const read = (known?: ReadonlyMap<string, ExerciseKind>) =>
+    convertLegacyWorkouts(
+      ['0:41', '0:43', '50 (0:40)', '55'].map((count, index) => ({ id: `s${index}`, exercise: 'Плавання', count, date: DATE })),
+      { newId: () => 'unused', kinds: known },
+    );
+
+  it('keeps measuring what it measured, though most results look different by now', () => {
+    expect(read().exercises.map((exercise) => exercise.kind)).toEqual(['duration']);
+
+    const { exercises, entries } = read(kinds);
+    expect(exercises.map((exercise) => exercise.kind)).toEqual(['count']);
+    expect(entries.map(({ entry }) => [entry.value, entry.text])).toEqual([
+      [null, '0:41'],
+      [null, '0:43'],
+      [50, null],
+      [55, null],
+    ]);
+  });
+});
+
+describe('the discipline of a goal', () => {
+  const { exercises, entries } = convert([
+    { exercise: 'Планка', count: '3:00' },
+    { exercise: 'Марш-кидок 30 км', count: '4:20:00' },
+    { exercise: 'Присідання', count: '100 кг' },
+    { exercise: 'Біг 5 км', count: '24:30 (5 км)' },
+    { exercise: 'Спринт 100 м', count: '13.5 с' },
+    { exercise: 'Човниковий біг 4×9м', count: '0:09.80' },
+    { exercise: 'Підтягування', count: '12' },
+    { exercise: 'Жим лежачи', count: '5 (+90 кг)' },
+  ]);
+
+  it('is the one the results under the same name went to', () => {
+    const lookup = exerciseLookup(exercises);
+    for (const { entry, source } of entries) {
+      const exercise = lookup(entry.exerciseId);
+      if (!exercise) throw new Error('no exercise');
+
+      expect(legacyDiscipline(source.exercise, exercises)).toEqual({ exercise, discipline: disciplineKey(exercise, entry) });
+    }
+  });
+
+  it('is found for a distance that was never run, and for no exercise that was never done', () => {
+    expect(legacyDiscipline('Біг 10 км', exercises)?.discipline).toBe('run@10000');
+    expect(legacyDiscipline('Марш-кидок 10 км', exercises)?.discipline).toBe('custom:марш-кидок@10000');
+    expect(legacyDiscipline('Стрибки', exercises)).toBeNull();
+    expect(legacyDiscipline('Біг', exercises)).toBeNull();
+    expect(legacyDiscipline('Човниковий біг', exercises)).toBeNull();
   });
 });

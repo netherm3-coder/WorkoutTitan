@@ -8,7 +8,7 @@ import { dayOf, isDay, type Day } from '@/domain';
 import { useRecords } from '@/records';
 import { spacing } from '@/theme';
 
-type Field = 'trainingSince' | 'soberSince';
+type Field = 'trainingSince' | 'soberSince' | 'smokeFreeSince';
 type Typed = { day: string; month: string; year: string };
 
 const typedFrom = (date: Day | null): Typed => {
@@ -34,6 +34,7 @@ export default function CountersScreen() {
   const [typed, setTyped] = useState<Record<Field, Typed>>({
     trainingSince: typedFrom(profile.trainingSince),
     soberSince: typedFrom(profile.soberSince),
+    smokeFreeSince: typedFrom(profile.smokeFreeSince),
   });
   const [problem, setProblem] = useState<{ field: Field; text: string } | null>(null);
 
@@ -100,6 +101,7 @@ export default function CountersScreen() {
     <Screen backLabel={t('common.back')} onBack={goBack} title={t('counters.title')}>
       {section('trainingSince', t('counters.trainingSince'))}
       {section('soberSince', t('counters.soberSince'), t('counters.soberHint'))}
+      {section('smokeFreeSince', t('counters.smokeFreeSince'))}
     </Screen>
   );
 }

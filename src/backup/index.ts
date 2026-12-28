@@ -4,7 +4,10 @@
  */
 
 export * from './format';
-export { pickTextFile, shareTextFile, type PickedFile } from './files';
+export { pickInPieces, pickTextFile, shareTextFile } from './files';
+export type { PickedFile, TakePiece } from './pieces';
 export * from './recordCsv';
+export * from './recordExport';
+export * from './recordFile';
 export * from './recordImport';
 export * from './table';

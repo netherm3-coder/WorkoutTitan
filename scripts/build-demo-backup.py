@@ -169,7 +169,12 @@ def build(today: dt.date, language: str) -> dict:
             {"discipline": "benchPress", "target": 110},
             {"discipline": "run@5000", "target": ms(22, 0)},
         ],
-        "profile": {"heightCm": 181, "trainingSince": (today - dt.timedelta(days=620)).isoformat(), "soberSince": None},
+        "profile": {
+            "heightCm": 181,
+            "trainingSince": (today - dt.timedelta(days=620)).isoformat(),
+            "soberSince": None,
+            "smokeFreeSince": None,
+        },
         "look": {
             "armour": "yellow",
             "hat": "bucket",

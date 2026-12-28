@@ -13,22 +13,28 @@ const write = (key: string, value: string) =>
 
 describe('the profile', () => {
   it('starts with nothing set', async () => {
-    expect(await loadProfile(db)).toEqual({ heightCm: null, trainingSince: null, soberSince: null });
+    expect(await loadProfile(db)).toEqual({ heightCm: null, trainingSince: null, soberSince: null, smokeFreeSince: null });
     expect(await loadProfile(db)).not.toBe(EMPTY_PROFILE);
   });
 
   it('keeps what is saved and leaves the rest alone', async () => {
     await saveProfile(db, { heightCm: 181.5, soberSince: '2023-08-24' }, 1);
     await saveProfile(db, { trainingSince: '2023-01-21' }, 2);
+    await saveProfile(db, { smokeFreeSince: '2024-08-24' }, 3);
 
-    expect(await loadProfile(db)).toEqual({ heightCm: 181.5, trainingSince: '2023-01-21', soberSince: '2023-08-24' });
+    expect(await loadProfile(db)).toEqual({
+      heightCm: 181.5,
+      trainingSince: '2023-01-21',
+      soberSince: '2023-08-24',
+      smokeFreeSince: '2024-08-24',
+    });
   });
 
   it('clears a field set to nothing, which turns the sobriety counter off', async () => {
     await saveProfile(db, { heightCm: 181.5, soberSince: '2023-08-24' }, 1);
     await saveProfile(db, { soberSince: null }, 2);
 
-    expect(await loadProfile(db)).toEqual({ heightCm: 181.5, trainingSince: null, soberSince: null });
+    expect(await loadProfile(db)).toEqual({ ...EMPTY_PROFILE, heightCm: 181.5 });
   });
 
   it('skips fields that are not given at all', async () => {

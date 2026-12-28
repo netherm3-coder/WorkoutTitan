@@ -32,7 +32,7 @@ const EMPTY: BackupData = {
   bodyMeasurements: [],
   bodyParts: [],
   goals: [],
-  profile: { heightCm: null, trainingSince: null, soberSince: null },
+  profile: { heightCm: null, trainingSince: null, soberSince: null, smokeFreeSince: null },
   look: DEFAULT_LOOK,
 };
 
@@ -95,7 +95,7 @@ describe('collectBackupData', () => {
       ],
       bodyParts: [CALF],
       goals: [{ discipline: 'pullups', target: 20 }],
-      profile: { heightCm: 181, trainingSince: '2021-09-01', soberSince: null },
+      profile: { heightCm: 181, trainingSince: '2021-09-01', soberSince: null, smokeFreeSince: null },
       look: { ...DEFAULT_LOOK, armour: 'red', hat: 'beanie' },
     });
   });
@@ -215,9 +215,17 @@ describe('restoreBackup', () => {
   it('does not wipe a profile field the file leaves empty', async () => {
     await saveProfile(db, { heightCm: 181, soberSince: '2025-01-01' }, 1);
 
-    await restore(db, { ...EMPTY, profile: { heightCm: null, trainingSince: '2020-05-05', soberSince: null } });
+    await restore(db, {
+      ...EMPTY,
+      profile: { heightCm: null, trainingSince: '2020-05-05', soberSince: null, smokeFreeSince: '2025-06-01' },
+    });
 
-    expect((await collectBackupData(db)).profile).toEqual({ heightCm: 181, trainingSince: '2020-05-05', soberSince: '2025-01-01' });
+    expect((await collectBackupData(db)).profile).toEqual({
+      heightCm: 181,
+      trainingSince: '2020-05-05',
+      soberSince: '2025-01-01',
+      smokeFreeSince: '2025-06-01',
+    });
   });
 
   it('leaves the phone as it was when it fails half way', async () => {

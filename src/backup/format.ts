@@ -1,7 +1,7 @@
 import {
   BUILT_IN_EXERCISES,
   customExercise,
-  entryProblems,
+  holdsResult,
   isDay,
   isBuiltInPart,
   isExerciseKind,
@@ -35,7 +35,11 @@ export type BackupProfile = {
   heightCm: number | null;
   trainingSince: string | null;
   soberSince: string | null;
+  /** A file made before the second counter existed has none. */
+  smokeFreeSince: string | null;
 };
+
+const EMPTY_PROFILE: BackupProfile = { heightCm: null, trainingSince: null, soberSince: null, smokeFreeSince: null };
 
 export type BackupData = {
   /** The person's own exercises. Built-in ones are not stored: every version of the app has them. */
@@ -75,6 +79,8 @@ export function backupFileName(day: string): string {
 export type BackupProblem =
   /** Not JSON at all: some other kind of file. */
   | 'notJson'
+  /** The full file of the web app Record, which has a screen of its own. */
+  | 'recordExport'
   /** JSON, but not one of ours. */
   | 'notBackup'
   /** Made by a newer app than this one. */
@@ -180,14 +186,15 @@ function readEntry(value: unknown, exercises: ReadonlyMap<string, Exercise>, whe
     videoUrl: textOr(raw.videoUrl, '', `${where}.videoUrl`),
     resultUrl: textOr(raw.resultUrl, '', `${where}.resultUrl`),
   };
-  // The same check the logging form makes: an entry the app could not have saved is damage.
-  need(entryProblems(entry, exercise).length === 0, where);
+  // Looser than the logging form on purpose: results brought over from Record may be words or
+  // have no distance. An entry with nothing to show, though, is damage: the app never saved one.
+  need(holdsResult(entry, exercise), where);
 
   return entry;
 }
 
 function readProfile(value: unknown, where: string): BackupProfile {
-  if (value === undefined || value === null) return { heightCm: null, trainingSince: null, soberSince: null };
+  if (value === undefined || value === null) return EMPTY_PROFILE;
   const raw = row(value, where);
   const heightCm = numberOrNull(raw.heightCm, `${where}.heightCm`);
   need(heightCm === null || heightCm > 0, `${where}.heightCm`);
@@ -196,6 +203,7 @@ function readProfile(value: unknown, where: string): BackupProfile {
     heightCm,
     trainingSince: dayOrNull(raw.trainingSince, `${where}.trainingSince`),
     soberSince: dayOrNull(raw.soberSince, `${where}.soberSince`),
+    smokeFreeSince: dayOrNull(raw.smokeFreeSince, `${where}.smokeFreeSince`),
   };
 }
 
@@ -260,8 +268,13 @@ function readData(raw: Json): BackupData {
   };
 }
 
+/** How the file of Record's "Вивантажити все" begins (recordExport.ts). Seen even in a part of it. */
+const RECORD_EXPORT_START = /^\s*{\s*"format"\s*:\s*"records-room-export"/;
+
 /** Reads the text of a backup file. */
 export function readBackup(text: string): BackupReading {
+  if (RECORD_EXPORT_START.test(text)) return { ok: false, problem: 'recordExport' };
+
   let raw: unknown;
   try {
     raw = JSON.parse(text);

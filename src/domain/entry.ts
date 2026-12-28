@@ -61,7 +61,8 @@ const positive = (value: number | null): value is number => value !== null && Nu
 
 /**
  * What is missing or wrong in a result for the given exercise. An empty list means the entry
- * can be saved. Used by the logging form and to judge imported records.
+ * can be saved. This is what the logging form asks of a result typed now; one brought over from
+ * Record only has to hold a result (`holdsResult`).
  */
 export function entryProblems(measures: Measures, exercise: Exercise): EntryProblem[] {
   const problems: EntryProblem[] = [];
@@ -99,4 +100,34 @@ export function entryProblems(measures: Measures, exercise: Exercise): EntryProb
   }
 
   return problems;
+}
+
+/**
+ * Whether an entry says anything: it has the number its exercise is shown by, or words. An entry
+ * of which nothing could be shown is not one the app has ever saved.
+ *
+ * Looser than `entryProblems`: a result brought over from Record may be words only ("здав"), a
+ * run without a distance or a zero, and it is kept and shown as it was.
+ */
+export function holdsResult(measures: Measures, exercise: Exercise): boolean {
+  const { reps, loadKg, durationMs, distanceM, segments, value, text } = measures;
+  const amounts = [reps, loadKg, durationMs, distanceM, segments];
+  if ([...amounts, value].some((number) => number !== null && !Number.isFinite(number))) return false;
+  if (amounts.some((number) => number !== null && number < 0)) return false;
+  if (text !== null && text.trim().length > 0) return true;
+
+  switch (exercise.kind) {
+    case 'bodyweight':
+      return reps !== null;
+    case 'weight':
+      return loadKg !== null && reps !== null;
+    case 'distanceTime':
+    case 'shuttle':
+    case 'duration':
+      return durationMs !== null;
+    case 'count':
+      return value !== null;
+    case 'text':
+      return false;
+  }
 }

@@ -91,15 +91,7 @@ export async function restoreBackup(db: Database, data: BackupData, now: number)
     await setGoal(db, discipline, target, now);
   }
 
-  const { heightCm, trainingSince, soberSince } = data.profile;
-  await saveProfile(
-    db,
-    {
-      ...(heightCm !== null && { heightCm }),
-      ...(trainingSince !== null && { trainingSince }),
-      ...(soberSince !== null && { soberSince }),
-    },
-    now,
-  );
+  const filledIn = Object.entries(data.profile).filter(([, value]) => value !== null);
+  await saveProfile(db, Object.fromEntries(filledIn), now);
   await saveLook(db, data.look, now);
 }

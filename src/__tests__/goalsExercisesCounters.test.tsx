@@ -210,7 +210,8 @@ describe('counters', () => {
     await user.press(screen.getByRole('button', { name: 'Back' }));
     await user.press(await screen.findByRole('tab', { name: 'Home' }));
     expect(await screen.findByLabelText(/^Training experience: \d+ years/)).toBeOnTheScreen();
-    expect(screen.queryByLabelText(/^Sobriety:/)).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Without alcohol:/)).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Without smoking:/)).not.toBeOnTheScreen();
   });
 
   it.each([
@@ -220,10 +221,10 @@ describe('counters', () => {
   ])('do not take %s', async (_label, day, month, year) => {
     const { db, user } = await startApp('/counters');
 
-    await user.type(screen.getByLabelText('First sober day: Day'), day);
-    await user.type(screen.getByLabelText('First sober day: Month'), month);
-    await user.type(screen.getByLabelText('First sober day: Year'), year);
-    await user.press(screen.getByRole('button', { name: 'First sober day: Save' }));
+    await user.type(screen.getByLabelText('First day without alcohol: Day'), day);
+    await user.type(screen.getByLabelText('First day without alcohol: Month'), month);
+    await user.type(screen.getByLabelText('First day without alcohol: Year'), year);
+    await user.press(screen.getByRole('button', { name: 'First day without alcohol: Save' }));
 
     expect(await screen.findByText('Enter a real date, not later than today.')).toBeOnTheScreen();
     expect(await loadProfile(db)).toMatchObject({ soberSince: null });
@@ -232,14 +233,14 @@ describe('counters', () => {
   it('open with the dates that are set, and turning one off clears it', async () => {
     const { db, user } = await startApp('/counters', (database) => saveProfile(database, { soberSince: '2023-08-24' }, 1));
 
-    expect(screen.getByLabelText('First sober day: Day')).toHaveDisplayValue('24');
-    expect(screen.getByLabelText('First sober day: Month')).toHaveDisplayValue('8');
-    expect(screen.getByLabelText('First sober day: Year')).toHaveDisplayValue('2023');
+    expect(screen.getByLabelText('First day without alcohol: Day')).toHaveDisplayValue('24');
+    expect(screen.getByLabelText('First day without alcohol: Month')).toHaveDisplayValue('8');
+    expect(screen.getByLabelText('First day without alcohol: Year')).toHaveDisplayValue('2023');
 
-    await user.press(screen.getByRole('button', { name: 'First sober day: Turn off' }));
+    await user.press(screen.getByRole('button', { name: 'First day without alcohol: Turn off' }));
 
-    expect(await screen.findByLabelText('First sober day: Day')).toHaveDisplayValue('');
-    expect(screen.queryByRole('button', { name: 'First sober day: Turn off' })).not.toBeOnTheScreen();
+    expect(await screen.findByLabelText('First day without alcohol: Day')).toHaveDisplayValue('');
+    expect(screen.queryByRole('button', { name: 'First day without alcohol: Turn off' })).not.toBeOnTheScreen();
     expect(await loadProfile(db)).toMatchObject({ soberSince: null });
   });
 
@@ -247,6 +248,23 @@ describe('counters', () => {
     await startApp('/', (database) => saveProfile(database, { soberSince: daysAgo(40) }, 1));
 
     // Forty days is a month and eight to twelve days, depending on the month.
-    expect(screen.getByLabelText(/^Sobriety: 1 month \d+ days$/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Without alcohol: 1 month \d+ days$/)).toBeOnTheScreen();
+  });
+
+  it('count the days without smoking apart from the days without alcohol, as Record does', async () => {
+    const { db, user } = await startApp('/counters', (database) => saveProfile(database, { soberSince: '2023-08-24' }, 1));
+
+    await user.type(screen.getByLabelText('First day without smoking: Day'), '24');
+    await user.type(screen.getByLabelText('First day without smoking: Month'), '8');
+    await user.type(screen.getByLabelText('First day without smoking: Year'), '2024');
+    await user.press(screen.getByRole('button', { name: 'First day without smoking: Save' }));
+
+    expect(await screen.findByRole('button', { name: 'First day without smoking: Turn off' })).toBeOnTheScreen();
+    expect(await loadProfile(db)).toMatchObject({ soberSince: '2023-08-24', smokeFreeSince: '2024-08-24' });
+
+    await user.press(screen.getByRole('button', { name: 'Back' }));
+    await user.press(await screen.findByRole('tab', { name: 'Home' }));
+    expect(await screen.findByLabelText(/^Without alcohol: \d+ years/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Without smoking: \d+ years/)).toBeOnTheScreen();
   });
 });

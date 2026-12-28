@@ -238,7 +238,7 @@ export default function BackupScreen() {
 
         {restoring.step === 'refused' ? (
           <AppText accessibilityLiveRegion="polite" accessibilityRole="alert" color="danger">
-            {t(`backup.problems.${restoring.problem}`, { where: restoring.where })}
+            {t(`backup.problems.${restoring.problem}`, { where: restoring.where, import: t('recordImport.title') })}
           </AppText>
         ) : null}
         {restoring.step === 'done' ? (

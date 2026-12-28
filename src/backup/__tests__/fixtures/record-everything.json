@@ -1,0 +1,61 @@
+{"format":"records-room-export","version":1,"exportedAt":1798441200000,"appVersion":"records-v199","local":{"userHeight":"180","chartMetric":"{\"Плавання\":\"time\"}","workoutTheme":"dark"},"collections":{
+"workouts":{
+"0AbPullupsPlain01":{"exercise":"Підтягування","date":"2026-12-20","count":"15","note":"після наряду, \"легко\"","videoUrl":"https://youtu.be/abc?t=1&x=2","resultUrl":"","createdAt":1797746400000},
+"1AbPullupsBelt002":{"exercise":"Підтягування","date":"2026-12-18","count":"8 (+20 кг)","note":"","videoUrl":"","resultUrl":"","createdAt":1797630000000},
+"2AbPullupsTimed03":{"exercise":"Підтягування","date":"2026-11-30","count":"12 (+16 кг) (0:41)","note":"","videoUrl":"","resultUrl":"","createdAt":1796018400000},
+"3AbPushups0000004":{"exercise":"Відтискання","date":"2026-12-01","count":"60 (1:30)","note":"","videoUrl":"","resultUrl":"","createdAt":1796104800000},
+"4AbDips0000000005":{"exercise":"Бруси","date":"2026-12-02","count":"20","note":"","videoUrl":"","resultUrl":"","createdAt":1796191200000},
+"5AbRunNew00000006":{"exercise":"Біг 5 км","date":"2026-12-05","count":"24:30 (5 км)","note":"","videoUrl":"","resultUrl":"https://results.example/5km","createdAt":1796450400000},
+"6AbRunShort000007":{"exercise":"Біг 3 км","date":"2026-03-02","count":"12:40","note":"","videoUrl":"","resultUrl":"","createdAt":1772431200000},
+"7AbRunOld00000008":{"exercise":"Біг","date":"2026-03-01","count":"5 км (25:00)","note":"","videoUrl":""},
+"8AbSprint00000009":{"exercise":"Спринт 100 м","date":"2026-06-10","count":"13.5 с (100 м)","note":"","videoUrl":"","resultUrl":"","createdAt":1781071200000},
+"9AbShuttleNew0010":{"exercise":"Човниковий біг 4×9м","date":"2026-10-10","count":"0:09.80 (4×9м)","note":"","videoUrl":"","resultUrl":"","createdAt":1791612000000},
+"aAbShuttleOld0011":{"exercise":"Човниковий біг","date":"2026-03-05","count":"10х10 м (24.5 с)"},
+"bAbBench000000012":{"exercise":"Жим лежачи","date":"2026-11-12","count":"5 (+90 кг)","note":"","videoUrl":"","resultUrl":"","createdAt":1794463200000},
+"cAbMarch000000013":{"exercise":"Марш-кидок 30 км","date":"2026-09-20","count":"2:15:50","note":"","videoUrl":"","resultUrl":"","createdAt":1789884000000},
+"dAbPlank000000014":{"exercise":"Планка","date":"2026-08-01","count":"3:30","note":"","videoUrl":"","resultUrl":"","createdAt":1785564000000},
+"eAbSwim0000000015":{"exercise":"Плавання","date":"2026-07-07","count":"50 (0:41.2)","note":"","videoUrl":"","resultUrl":"","createdAt":1783404000000},
+"fAbJump0000000016":{"exercise":"Стрибок у довжину","date":"2026-07-08","count":"240 см","note":"","videoUrl":"","resultUrl":"","createdAt":1783490400000},
+"gAbWords000000017":{"exercise":"Смуга перешкод","date":"2026-07-09","count":"здав на \"відмінно\"","note":"","videoUrl":"","resultUrl":"","createdAt":1783576800000},
+"hAbStamp000000018":{"exercise":"Підтягування","date":"2026-02-02","count":"10","note":"","videoUrl":"","resultUrl":"","createdAt":{"$ts":1770008400000}},
+"iAbNumber00000019":{"exercise":"Бруси","date":"2026-02-03","count":14,"createdAt":1770098400000},
+"jAbNoDate00000020":{"exercise":"Бруси","date":"","count":"16","note":"","videoUrl":"","resultUrl":"","createdAt":{"$num":"NaN"}}},
+"goals":{
+"Біг 10 км":{"value":3000},
+"Біг 5 км":{"value":1380},
+"Жим лежачи":{"value":10},
+"Марш-кидок 30 км":{"value":7800},
+"Підтягування":{"value":20}},
+"stats":{
+"global":{"Підтягування":45,"updatedAt":1797746400000},
+"pedestal":{"Підтягування":{"count":"8 (+20 кг)","date":"2026-12-18","index":124.4,"absoluteMaxReps":15,"max1RM":46.6},"broken":{"index":{"$num":"NaN"}}},
+"pedestalConfig":{"hidden":["Спринт 100 м"]},
+"profile":{"trainingSince":"2023-01-21","sober":null,"updatedAt":1798351200000}},
+"weight":{
+"wCopy000000000002":{"date":"2026-06-10","weight":81.2,"height":0,"neck":39,"chest":101,"waist":87,"createdAt":1781071200000},
+"wOld0000000000001":{"date":"2026-05-10","weight":82,"measurements":{"neck":39,"chest":101,"waist":88,"bicep":0},"createdAt":1778392800000},
+"wText000000000005":{"date":"2026-11-01","weight":"80,5","createdAt":{"$ts":1793512800000}},
+"wTwice00000000003":{"date":"2026-12-20","weight":79.4,"updatedAt":1797742800000,"createdAt":1797742800000},
+"wTwice00000000004":{"date":"2026-12-20","weight":79.1,"height":181,"waist":84,"chest":101,"updatedAt":1797789600000,"createdAt":1797789600000}},
+"weight_private":{
+"wOld0000000000001":{"privateValue":1,"date":"2026-05-10"}},
+"photos":{
+"p1":{"date":"2026-05-10","url":"https://drive.google.com/file/d/AAA/view","createdAt":1778392800000},
+"p2":{"date":"2026-12-20","url":"https://drive.google.com/file/d/BBB/view","createdAt":1797746400000}},
+"cans":{
+"c1":{"name":"Банка \"Лимон\" {0,5}","tags":["a","b]"],"note":"слеш \\ в кінці \\"}},
+"can_photos":{
+"c1":{"image":"data:image/jpeg;base64,QUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJD"}},
+"shooting_logs":{},
+"shooting_specs":{},
+"private_logs":{
+"l1":{"text":"не для цього застосунку","at":{"$ts":1767247200000}}},
+"private_settings":{
+"profile":{"soberAlcohol":"2023-08-24","soberSmoking":"2024-08-24","soberPublic":false,"updatedAt":1798351200000}},
+"income_logs":{
+"i1":{"amount":1,"note":"теж не для нього"}},
+"fund_snapshots":{},
+"fund_deposits":{},
+"fund_settings":{},
+"secret":{}},
+"counts":{"workouts":20,"goals":5,"stats":4,"weight":5,"weight_private":1,"photos":2,"cans":1,"can_photos":1,"shooting_logs":0,"shooting_specs":0,"private_logs":1,"private_settings":1,"income_logs":1,"fund_snapshots":0,"fund_deposits":0,"fund_settings":0,"secret":0},"unavailable":["sleep_logs"],"complete":true}

@@ -94,7 +94,7 @@ export default function WorkoutsScreen() {
 
   return (
     <Screen subtitle={t('workouts.subtitle')} title={t('workouts.title')}>
-      <Button label={t('journal.add')} onPress={() => router.push('/entry/new')} />
+      <Button label={t('journal.add')} onPress={() => router.navigate('/entry/new')} />
 
       {lastDeleted ? <UndoCard onUndo={() => void undoDelete()} text={t('journal.deleted')} /> : null}
 
@@ -120,7 +120,7 @@ export default function WorkoutsScreen() {
               key={entry.id}
               name={format.discipline(exercise, entry)}
               note={entry.note}
-              onPress={() => router.push({ pathname: '/entry/[id]', params: { id: toRouteParam(entry.id) } })}
+              onPress={() => router.navigate({ pathname: '/entry/[id]', params: { id: toRouteParam(entry.id) } })}
               result={format.result(entry, exercise)}
               resultUrl={webAddress(entry.resultUrl)}
               strength={strength(entry, exercise)}

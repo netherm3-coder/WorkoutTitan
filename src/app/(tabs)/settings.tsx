@@ -87,37 +87,37 @@ export default function SettingsScreen() {
           hint={t('settings.campHint')}
           icon="color-palette-outline"
           label={t('settings.camp')}
-          onPress={() => router.push('/camp')}
+          onPress={() => router.navigate('/camp')}
         />
         <LinkRow
           hint={t('settings.exercisesHint')}
           icon="list"
           label={t('settings.exercises')}
-          onPress={() => router.push('/exercises')}
+          onPress={() => router.navigate('/exercises')}
         />
         <LinkRow
           hint={t('settings.partsHint')}
           icon="body-outline"
           label={t('settings.parts')}
-          onPress={() => router.push('/body-parts')}
+          onPress={() => router.navigate('/body-parts')}
         />
         <LinkRow
           hint={t('settings.countersHint')}
           icon="hourglass-outline"
           label={t('settings.counters')}
-          onPress={() => router.push('/counters')}
+          onPress={() => router.navigate('/counters')}
         />
         <LinkRow
           hint={t('settings.backupHint')}
           icon="save-outline"
           label={t('settings.backup')}
-          onPress={() => router.push('/backup')}
+          onPress={() => router.navigate('/backup')}
         />
         <LinkRow
           hint={t('settings.recordImportHint')}
           icon="swap-horizontal-outline"
           label={t('settings.recordImport')}
-          onPress={() => router.push('/record-import')}
+          onPress={() => router.navigate('/record-import')}
         />
       </Card>
 
@@ -126,7 +126,7 @@ export default function SettingsScreen() {
           hint={t('settings.supportHint')}
           icon="heart"
           label={t('settings.support')}
-          onPress={() => router.push('/support')}
+          onPress={() => router.navigate('/support')}
         />
       </Card>
 
@@ -135,7 +135,7 @@ export default function SettingsScreen() {
           hint={t('settings.helpHint')}
           icon="help-circle-outline"
           label={t('settings.help')}
-          onPress={() => router.push('/how-it-works')}
+          onPress={() => router.navigate('/how-it-works')}
         />
         <LinkRow
           hint={t('settings.privacyHint')}

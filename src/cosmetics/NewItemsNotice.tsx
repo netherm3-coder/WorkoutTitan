@@ -45,7 +45,7 @@ export function NewItemsNotice() {
           <Icon name="close" size={22} />
         </Pressable>
       </View>
-      <Button label={t('camp.news.tryOn')} onPress={() => router.push('/camp')} variant="quiet" />
+      <Button label={t('camp.news.tryOn')} onPress={() => router.navigate('/camp')} variant="quiet" />
     </Card>
   );
 }

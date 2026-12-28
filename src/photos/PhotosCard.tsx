@@ -36,14 +36,14 @@ export function PhotosCard() {
               <PhotoThumb
                 key={photo.id}
                 label={t('photos.photoOf', { day: format.day(photo.date, today) })}
-                onPress={() => router.push({ pathname: '/photo/[id]', params: { id: toRouteParam(photo.id) } })}
+                onPress={() => router.navigate({ pathname: '/photo/[id]', params: { id: toRouteParam(photo.id) } })}
                 photo={photo}
                 size={size}
               />
             ))
           : null}
       </View>
-      <Button label={photos.length === 0 ? t('photos.addFirst') : t('photos.all', { total: photos.length })} onPress={() => router.push('/photos')} variant="accent" />
+      <Button label={photos.length === 0 ? t('photos.addFirst') : t('photos.all', { total: photos.length })} onPress={() => router.navigate('/photos')} variant="accent" />
     </Card>
   );
 }

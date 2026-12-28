@@ -79,7 +79,7 @@ export default function PhotosScreen() {
                   <PhotoThumb
                     key={photo.id}
                     label={t('photos.photoOf', { day: format.day(photo.date, today) })}
-                    onPress={() => router.push({ pathname: '/photo/[id]', params: { id: toRouteParam(photo.id) } })}
+                    onPress={() => router.navigate({ pathname: '/photo/[id]', params: { id: toRouteParam(photo.id) } })}
                     photo={photo}
                     size={size}
                   />

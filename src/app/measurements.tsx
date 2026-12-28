@@ -108,7 +108,7 @@ export default function MeasurementsScreen() {
             {problem}
           </AppText>
         ) : null}
-        <Pressable accessibilityRole="link" hitSlop={spacing.sm} onPress={() => router.push('/body-parts')}>
+        <Pressable accessibilityRole="link" hitSlop={spacing.sm} onPress={() => router.navigate('/body-parts')}>
           <AppText color="accent" strong variant="label">
             {t('parts.title')}
           </AppText>

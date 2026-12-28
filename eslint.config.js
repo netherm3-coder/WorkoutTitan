@@ -12,6 +12,13 @@ module.exports = defineConfig([
       // sql.js is only used by the browser preview (src/db/open.web.ts) and, like the other
       // packages the preview needs, is installed by hand when someone wants it. See the README.
       'import/no-unresolved': ['error', { ignore: ['^sql\\.js/'] }],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.object.name='router'][callee.property.name='push']",
+          message: 'Use router.navigate. With push two quick presses open the screen twice, one behind the other.',
+        },
+      ],
     },
   },
 ]);

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { userEvent } from '@testing-library/react-native';
+import { fireEvent, userEvent } from '@testing-library/react-native';
 import { getLocales } from 'expo-localization';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { existsSync, readFileSync } from 'node:fs';
@@ -75,6 +75,22 @@ describe('tabs', () => {
     expect(await screen.findByText(content)).toBeOnTheScreen();
     expect(app.getPathname()).toBe(pathname);
     expect(tab(name)).toBeSelected();
+  });
+});
+
+describe('two quick presses', () => {
+  it('open a screen once', async () => {
+    const user = userEvent.setup();
+    const app = await startApp();
+    await screen.findByRole('header', { name: 'Room of Records' });
+
+    const button = screen.getByRole('button', { name: 'Log a result' });
+    await fireEvent.press(button);
+    await fireEvent.press(button);
+    expect(app.getPathname()).toBe('/entry/new');
+
+    await user.press(screen.getByRole('button', { name: 'Back' }));
+    expect(app.getPathname()).toBe('/');
   });
 });
 

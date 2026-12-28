@@ -108,7 +108,7 @@ export default function CampLookScreen() {
                 hint={t('camp.aboutPremiumHint')}
                 icon="heart"
                 label={t('camp.aboutPremium')}
-                onPress={() => router.push('/support')}
+                onPress={() => router.navigate('/support')}
               />
             </>
           )}

@@ -30,7 +30,7 @@ export default function EditEntryScreen() {
           entries={history.entries}
           exercises={exercises}
           weights={history.weights}
-          onManageExercises={() => router.push('/exercises')}
+          onManageExercises={() => router.navigate('/exercises')}
           initial={draftFrom(entry, exercise, language, units)}
           onDelete={async () => {
             await deleteEntry(entry.id);

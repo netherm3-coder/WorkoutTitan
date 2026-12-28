@@ -111,7 +111,7 @@ export default function ExercisesScreen() {
               <Pressable
                 accessibilityLabel={t('own.edit', { name: exercise.name })}
                 accessibilityRole="button"
-                onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: toRouteParam(exercise.id) } })}
+                onPress={() => router.navigate({ pathname: '/exercise/[id]', params: { id: toRouteParam(exercise.id) } })}
                 style={({ pressed }) => [styles.grow, styles.edit, pressed && styles.pressed]}
               >
                 <View style={styles.grow}>

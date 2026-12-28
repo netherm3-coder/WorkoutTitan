@@ -81,7 +81,7 @@ export default function HomeScreen() {
         <Pressable
           accessibilityLabel={t('camp.open')}
           accessibilityRole="button"
-          onPress={() => router.push('/camp')}
+          onPress={() => router.navigate('/camp')}
           style={({ pressed }) => [styles.dress, pressed && styles.pressed]}
         >
           <Ionicons color="#ffffff" name="color-palette-outline" size={24} />
@@ -90,7 +90,7 @@ export default function HomeScreen() {
 
       <NewItemsNotice />
 
-      <Button label={t('journal.add')} onPress={() => router.push('/entry/new')} />
+      <Button label={t('journal.add')} onPress={() => router.navigate('/entry/new')} />
 
       {profile.trainingSince || profile.soberSince || profile.smokeFreeSince ? (
         <Card>
@@ -165,7 +165,7 @@ export default function HomeScreen() {
                 {t(status.state === 'needsBodyWeight' ? 'status.needsBodyWeight' : 'status.needsPullups')}
               </AppText>
             )}
-            <Pressable accessibilityRole="link" hitSlop={spacing.sm} onPress={() => router.push('/how-it-works')}>
+            <Pressable accessibilityRole="link" hitSlop={spacing.sm} onPress={() => router.navigate('/how-it-works')}>
               <AppText color="accent" strong variant="label">
                 {t('status.howItWorks')}
               </AppText>
@@ -185,7 +185,7 @@ export default function HomeScreen() {
                 ].join(', ')}
                 accessibilityRole="button"
                 key={record.discipline}
-                onPress={() => router.push({ pathname: '/goal', params: { discipline: toRouteParam(record.discipline) } })}
+                onPress={() => router.navigate({ pathname: '/goal', params: { discipline: toRouteParam(record.discipline) } })}
                 style={({ pressed }) => [styles.record, pressed && styles.pressed]}
               >
                 <View style={styles.recordHead}>

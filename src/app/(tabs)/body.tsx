@@ -190,7 +190,7 @@ export default function BodyScreen() {
             </View>
           );
         })}
-        <Button label={t('body.measure')} onPress={() => router.push('/measurements')} variant="accent" />
+        <Button label={t('body.measure')} onPress={() => router.navigate('/measurements')} variant="accent" />
       </Card>
 
       <BodyMapCard measurements={measurements} />

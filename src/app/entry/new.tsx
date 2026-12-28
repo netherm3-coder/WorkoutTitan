@@ -35,7 +35,7 @@ export default function NewEntryScreen() {
         entries={history.entries}
         exercises={exercises}
         weights={history.weights}
-        onManageExercises={() => router.push('/exercises')}
+        onManageExercises={() => router.navigate('/exercises')}
         initial={emptyDraft(last?.exerciseId ?? PULLUPS.id, dayOf(new Date()))}
         onSubmit={async ({ exerciseId, date, note, videoUrl, resultUrl, measures }) => {
           const news = await addEntry({ ...measures, exerciseId, date, note, videoUrl, resultUrl });

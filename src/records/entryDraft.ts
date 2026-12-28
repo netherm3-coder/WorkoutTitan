@@ -2,6 +2,7 @@ import {
   entryProblems,
   NO_MEASURES,
   roundMetres,
+  webAddress,
   type Day,
   type EntryProblem,
   type Exercise,
@@ -45,7 +46,12 @@ export type Draft = Record<NumberField, string> &
  * "181.9" in pounds, and a result brought over from Record can be words, a run without a
  * distance or "12+10+8" with a 12 beside it. So what was not touched is saved back as it was.
  */
-type Filled = { exerciseId: string; typed: Record<ResultField, string>; measures: Measures };
+type Filled = {
+  exerciseId: string;
+  typed: Record<ResultField, string>;
+  measures: Measures;
+  links: Record<LinkField, string>;
+};
 type ResultField = NumberField | 'words';
 
 export type DraftProblem = EntryProblem | { notANumber: NumberField } | { badLink: LinkField };
@@ -146,6 +152,7 @@ export function draftFrom(entry: WorkoutEntry, exercise: Exercise, language: Lan
       exerciseId: entry.exerciseId,
       typed,
       measures: { reps, loadKg, durationMs, distanceM, segments, value, text: wording },
+      links: { videoUrl: entry.videoUrl, resultUrl: entry.resultUrl },
     },
   };
 }
@@ -159,24 +166,20 @@ export function untouchedResult(draft: Draft, exercise: Exercise): Measures | nu
   return fields.every((field) => draft[field].trim() === filled.typed[field].trim()) ? filled.measures : null;
 }
 
-/** A web address: http or https, a host with a dot, no spaces. */
-const WEB_ADDRESS = /^https?:\/\/[^\s/?#]+\.[^\s/?#]+(?:[/?#]\S*)?$/i;
-
 /**
- * Reads the links of the form. A link pasted without its scheme, `youtu.be/abc`, gets
- * `https://` in front; anything that is still not a web address is a problem, so that a broken
- * link is not saved where it can only fail later.
+ * Reads the links of the form (`webAddress`). Anything that is not a web address is a problem, so
+ * that a broken link is not saved where it can only fail later. One that came from Record and was
+ * not touched stays as it was: Record took any text, and it is not what is being edited.
  */
 export function readLinks(draft: Draft): { links: Record<LinkField, string>; problems: DraftProblem[] } {
   const links: Record<LinkField, string> = { videoUrl: '', resultUrl: '' };
   const problems: DraftProblem[] = [];
 
   for (const field of LINK_FIELDS) {
-    const typed = draft[field].trim();
-    if (typed === '') continue;
+    if (draft[field].trim() === '') continue;
 
-    const link = /^[a-z][a-z\d+.-]*:\/\//i.test(typed) ? typed : `https://${typed}`;
-    if (WEB_ADDRESS.test(link)) links[field] = link;
+    const link = draft.filled?.links[field] === draft[field] ? draft[field] : webAddress(draft[field]);
+    if (link !== null) links[field] = link;
     else problems.push({ badLink: field });
   }
 

@@ -342,6 +342,14 @@ describe('the journal', () => {
     expect(entries.find((item) => item.id === 'nowhere')).toMatchObject({ durationMs: 1_500_000, distanceM: null, note: 'forgot how far' });
   });
 
+  it('offers to open only what is a web address', async () => {
+    await startApp('/workouts', (db) =>
+      addEntries(db, [{ ...entry(PULLUPS, '2026-01-05', { reps: 10 }), videoUrl: 'on my old phone', resultUrl: 'https://example.org/r' }], 1),
+    );
+
+    expect(screen.getAllByRole('link').map((link) => link.props.accessibilityLabel)).toEqual(['Result page: Pull-ups, 10, Personal best']);
+  });
+
   it('shows the links of a result for editing and drops a link that is cleared', async () => {
     const { db, user } = await startApp('/workouts', (db) =>
       addEntries(

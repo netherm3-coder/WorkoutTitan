@@ -1,3 +1,5 @@
+import { joinPieces } from './pieces';
+
 /*
  * Reads chosen parts of a JSON object while its bytes are still arriving, without ever holding
  * the whole file.
@@ -162,14 +164,8 @@ export class JsonPieces {
   }
 
   private parse(kept: readonly Uint8Array[]): unknown {
-    const whole = new Uint8Array(kept.reduce((total, part) => total + part.length, 0));
-    let at = 0;
-    for (const part of kept) {
-      whole.set(part, at);
-      at += part.length;
-    }
     try {
-      return JSON.parse(this.decoder.decode(whole)) as unknown;
+      return JSON.parse(this.decoder.decode(joinPieces(kept))) as unknown;
     } catch (error) {
       throw new BrokenJsonError(String(error));
     }

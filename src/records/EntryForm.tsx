@@ -145,7 +145,7 @@ export function EntryForm({ initial, exercises, entries, weights, onSubmit, onDe
       exercise.kind === 'shuttle'
         ? draft.segments.trim() === fields.segments && draft.segmentLength.trim() === fields.segmentLength
         : draft.distance.trim() === fields.distance;
-    return { name: format.course(exercise, course) ?? '', fields, chosen };
+    return { id: `${course.segments}x${course.distanceM}`, name: format.course(exercise, course) ?? '', fields, chosen };
   });
 
   // An entry from Record that is shown by its wording: the numbers below are only a part of it.
@@ -187,8 +187,8 @@ export function EntryForm({ initial, exercises, entries, weights, onSubmit, onDe
 
         {courses.length > 0 ? (
           <View accessibilityLabel={t('entry.courses')} accessibilityRole="radiogroup" style={styles.chips}>
-            {courses.map(({ name, fields, chosen }) => (
-              <Chip key={name} label={name} onPress={() => set(fields)} selected={chosen} />
+            {courses.map(({ id, name, fields, chosen }) => (
+              <Chip key={id} label={name} onPress={() => set(fields)} selected={chosen} />
             ))}
           </View>
         ) : null}

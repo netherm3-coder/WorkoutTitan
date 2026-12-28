@@ -256,6 +256,15 @@ describe('readLinks', () => {
     });
   });
 
+  it('keeps text Record had for a link while it is not touched, and asks for an address once it is', () => {
+    const imported = { ...entry(PULLUPS.id, { reps: 5 }), videoUrl: 'відео в телефоні' };
+    const filled = draftFrom(imported, PULLUPS, 'uk', METRIC);
+
+    expect(readLinks({ ...filled, note: 'нова' })).toEqual({ links: { videoUrl: 'відео в телефоні', resultUrl: '' }, problems: [] });
+    expect(readLinks({ ...filled, videoUrl: 'відео в хмарі' }).problems).toEqual([{ badLink: 'videoUrl' }]);
+    expect(readLinks({ ...filled, videoUrl: '' })).toEqual({ links: { videoUrl: '', resultUrl: '' }, problems: [] });
+  });
+
   it('leaves empty fields empty', () => {
     expect(readLinks(draft(PULLUPS.id, { videoUrl: ' ' }))).toEqual({ links: { videoUrl: '', resultUrl: '' }, problems: [] });
   });

@@ -15,6 +15,7 @@ import {
   type Exercise,
   type ExerciseKind,
 } from '../exercises';
+import { webAddress } from '../links';
 
 import {
   isBareClock,
@@ -168,8 +169,8 @@ export function convertLegacyWorkouts(workouts: readonly LegacyWorkout[], option
         createdAt: isMoment(workout.createdAt) ? workout.createdAt : middayOf(workout.date),
         ...resolved.measures,
         note: String(workout.note ?? ''),
-        videoUrl: String(workout.videoUrl ?? ''),
-        resultUrl: String(workout.resultUrl ?? ''),
+        videoUrl: linkFrom(workout.videoUrl),
+        resultUrl: linkFrom(workout.resultUrl),
       },
       source: { exercise: workout.exercise, count: workout.count },
       issues: resolved.issues,
@@ -177,6 +178,12 @@ export function convertLegacyWorkouts(workouts: readonly LegacyWorkout[], option
   });
 
   return { exercises: [...customExercises.values()], entries, skipped };
+}
+
+/** Record saved whatever was typed as a link. What is no web address is kept as it was. */
+function linkFrom(saved: string | null | undefined): string {
+  const typed = String(saved ?? '').trim();
+  return typed === '' ? '' : (webAddress(typed) ?? typed);
 }
 
 function isCustom(reading: BuiltInReading | CustomReading): reading is CustomReading {

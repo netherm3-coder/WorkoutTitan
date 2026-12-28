@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { addDays, type Day } from '@/domain';
+import { addDays, monthOf, type Day } from '@/domain';
 import { formatDay } from '@/format/dates';
 import { minTouchTarget, spacing, useForeground } from '@/theme';
 
@@ -65,6 +65,8 @@ export function DayStepper({ day, today, onChange }: DayStepperProps) {
       {open ? (
         <MonthCalendar
           day={day}
+          // The page follows the day when the arrows above take it into another month.
+          key={monthOf(day)}
           onPick={(picked) => {
             setOpen(false);
             onChange(picked);

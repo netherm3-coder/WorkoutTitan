@@ -485,6 +485,13 @@ describe('documents that cannot become entries', () => {
     expect(skipped.map((item) => item.reason)).toEqual(['emptyResult', 'emptyResult']);
   });
 
+  it('make a link of what was typed as one, and keep what is not', () => {
+    const { entries } = convert([{ videoUrl: ' youtu.be/abc ', resultUrl: 'у Насті в телефоні' }, { videoUrl: '  ' }]);
+
+    expect(entries[0]?.entry).toMatchObject({ videoUrl: 'https://youtu.be/abc', resultUrl: 'у Насті в телефоні' });
+    expect(entries[1]?.entry).toMatchObject({ videoUrl: '', resultUrl: '' });
+  });
+
   it('survive fields of the wrong type', () => {
     const broken = { exercise: 'Підтягування', count: 12, date: DATE, note: 5 } as unknown as LegacyWorkout;
     const { entries } = convertLegacyWorkouts([broken], { newId: () => 'x' });

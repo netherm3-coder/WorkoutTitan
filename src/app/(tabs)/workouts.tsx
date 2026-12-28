@@ -15,6 +15,7 @@ import {
   oneRepMaxWorthShowing,
   personalBestIds,
   progressSeries,
+  webAddress,
   type Day,
   type Exercise,
   type WorkoutEntry,
@@ -132,9 +133,9 @@ export default function WorkoutsScreen() {
               note={entry.note}
               onPress={() => router.push({ pathname: '/entry/[id]', params: { id: toRouteParam(entry.id) } })}
               result={format.result(entry, exercise)}
-              resultUrl={entry.resultUrl}
+              resultUrl={webAddress(entry.resultUrl)}
               strength={strength(entry, exercise)}
-              videoUrl={entry.videoUrl}
+              videoUrl={webAddress(entry.videoUrl)}
             />
           ))}
         </Card>
@@ -157,8 +158,9 @@ type EntryRowProps = {
   /** The estimated one-rep max of the set, when it has one. */
   strength: string | null;
   note: string;
-  videoUrl: string;
-  resultUrl: string;
+  /** Addresses to open; `null` where there is none, or where Record had other text for one. */
+  videoUrl: string | null;
+  resultUrl: string | null;
   best: boolean;
   onPress: () => void;
 };

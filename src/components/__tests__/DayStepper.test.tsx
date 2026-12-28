@@ -71,6 +71,16 @@ describe('DayStepper', () => {
     expect(screen.queryByRole('button', { name: 'Previous month' })).not.toBeOnTheScreen();
   });
 
+  it('turns the page when the arrows take the day into another month', async () => {
+    const user = await show('2026-12-01');
+
+    await user.press(button('1 December'));
+    await user.press(button('Previous day'));
+
+    expect(screen.getByText('November')).toBeOnTheScreen();
+    expect(button('30 November 2026')).toBeSelected();
+  });
+
   it('does not offer days, months or years that have not come', async () => {
     const user = await show('2025-12-31');
     await user.press(button('31 December 2025'));

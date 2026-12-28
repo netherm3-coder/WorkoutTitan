@@ -17,6 +17,7 @@ export * from './entry';
 export * from './exercises';
 export * from './goals';
 export * from './history';
+export * from './links';
 export * from './news';
 export * from './pedestal';
 export * from './photos';
